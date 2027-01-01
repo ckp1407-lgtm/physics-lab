@@ -2,7 +2,7 @@ import {G,rad,clamp,energyK,energyU,springU,fmt} from '../physics.js';
 import {C,L} from '../draw.js';
 import {pulleySimulations} from './pulleys.js?v=0.9.0';
 import {kineticComparison} from './kinetic.js?v=0.10.0';
-import {gravityLesson} from './gravity.js?v=0.11.0';
+import {gravityLesson} from './gravity.js?v=0.11.1';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
 const mslide=(v=2)=>s('m','質量 m',.5,10,.5,v,'kg');
 const waveHeight=p=>p.H;

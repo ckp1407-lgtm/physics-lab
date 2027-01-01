@@ -35,7 +35,7 @@ test('第25講：288条件で力学的エネルギー、到達時刻、基準面
   for(let i=0;i<=20;i++){
    const t=q.duration*i/20,a=gravityMotion({...p,t}),alt=gravityMotion({...p,ref:10-ref,t});
    for(const n of Object.values(a))if(typeof n==='number')assert.ok(Number.isFinite(n));
-   near(a.U+a.K,a.U0+a.K0);assert.ok(a.z>=0&&a.K>=0);assert.ok(a.z<=a.axisMax+1e-8);
+   near(a.U+a.K,a.E);near(a.E,a.U0+a.K0);assert.equal(a.E,q.E);assert.ok(a.z>=0&&a.K>=0);assert.ok(a.z<=a.axisMax+1e-8);
    near(a.z,alt.z);near(a.v,alt.v);near(a.K,alt.K);near(a.groundSpeed,alt.groundSpeed);near(a.groundK,alt.groundK);
    near(q.axisMax,a.axisMax);near(q.energyMax,a.energyMax);
   }
@@ -53,4 +53,22 @@ test('第25講：物体の描画位置は変わり基準面と高さスケール
  assert.deepEqual(a.circles[0],b.circles[0]);assert.ok(b.circles[1][1]>a.circles[1][1]);
  assert.deepEqual(a.lines.find(l=>l[5]===2.4),b.lines.find(l=>l[5]===2.4));
  assert.equal(lesson.metricSections.reduce((s,x)=>s+x[1],0),lesson.readout(defaults).length);
+});
+
+test('第25講：力学的エネルギーの合計は一定、負の値もそのまま表示する',()=>{
+ const lesson=energy.find(l=>l.id===25);
+ const metric=p=>lesson.readout(p).find(r=>r.label==='力学的エネルギー E = U + K').value;
+ const bar=p=>{
+  const bars=[];
+  const d={rect:(...args)=>{if(args[4]==='#8463a9')bars.push(args)}};
+  for(const k of ['text','line','ground','circle','arrow'])d[k]=()=>{};
+  lesson.draw(d,p);return bars[0];
+ };
+ const end=gravityMotion(defaults).duration;
+ assert.equal(metric(defaults),'58.8');assert.equal(metric({...defaults,t:end}),'58.8');
+ assert.deepEqual(bar(defaults),bar({...defaults,t:end}));
+ const negative={...defaults,h:2,ref:4};
+ assert.equal(metric(negative),'-39.2');assert.equal(metric({...negative,t:1}),'-39.2');
+ assert.ok(bar(negative)[0]<277);near(bar(negative)[0]+bar(negative)[2],277);
+ const zero={...defaults,ref:6};assert.equal(metric(zero),'0');assert.equal(bar(zero),undefined);
 });

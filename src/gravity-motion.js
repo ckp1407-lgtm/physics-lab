@@ -15,11 +15,13 @@ export function gravityMotion(p){
  const reachable=arrival!==null;
  const targetV=reachable?(Math.abs(v0-G*arrival)<1e-9?0:v0-G*arrival):null;
  const U0=m*G*(h-ref),K0=energyK(m,v0);
+ // E = U + K = U0 + K0. Use the conserved value to avoid round-off flicker.
+ const E=U0+K0;
  const t=clamp(p.t,0,duration),ended=t>=duration-1e-9;
  const z=ended?0:Math.max(0,h+v0*t-.5*G*t*t),v=ended?-groundSpeed:v0-G*t;
  const U=m*G*(z-ref),K=ended?groundK:energyK(m,v);
- const energyMax=Math.max(1,Math.abs(U0),Math.abs(m*G*(peak-ref)),m*G*ref,K0,groundK);
+ const energyMax=Math.max(1,Math.abs(U0),Math.abs(m*G*(peak-ref)),m*G*ref,K0,groundK,Math.abs(E));
  const maxHeight=Math.max(1,h,ref,peak),step=[1,2,2.5,5,10,20].find(s=>maxHeight/s<=5)||20;
  return {t,v0,duration,ended,peak,arrival,reachable,targetV,targetK:reachable?energyK(m,targetV):null,
-  U0,K0,z,v,U,K,groundSpeed,groundK,energyMax,step,axisMax:Math.ceil(maxHeight/step)*step};
+  U0,K0,z,v,U,K,E,groundSpeed,groundK,energyMax,step,axisMax:Math.ceil(maxHeight/step)*step};
 }
