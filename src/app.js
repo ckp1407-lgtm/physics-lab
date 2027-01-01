@@ -116,7 +116,7 @@ function render(){
  stop();observer?.disconnect();observer=null;canvas=null;controlsEl=null;current=lessons.find(l=>l.id===lessonId())||null;
  const view=$('lesson-view');view.replaceChildren();renderNav();
  $('main').classList.toggle('is-home',!current);$('lesson-picker').value=current?String(current.id):'home';
- if(!current){values=null;document.title='講一覧 | 物理ラボ';$('home-link').setAttribute('aria-current','page');renderHome(view);window.scrollTo({top:0,behavior:'auto'});return;}
+ if(!current){values=null;document.title='物理ラボ';$('home-link').setAttribute('aria-current','page');renderHome(view);window.scrollTo({top:0,behavior:'auto'});return;}
  $('home-link').removeAttribute('aria-current');saveRecent(current.id);values=initialValues(current);document.title=`第${current.id}講 ${current.title} | 物理ラボ`;
  const header=el('section','lesson-head'),crumb=el('div','breadcrumb');crumb.append(el('span','',current.group),el('span','',`第${current.id}講`));header.append(crumb,el('h1','',current.title),el('p','',current.subtitle));view.append(header);
  const formula=el('div','formula-strip');for(const f of current.formula)formula.append(el('span','',f));view.append(formula);
