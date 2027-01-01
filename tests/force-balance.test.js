@@ -49,3 +49,38 @@ test('第14講④：3力、直交・消去・角度、手動と自動',()=>{
   near(threeForceBalance({...q,mode:'manual'}).net,0);
  }
 });
+test('第14講③：全2700整数荷重・着目条件で同じ矢印縮尺・作用点を維持する',()=>{
+ const mode=lesson.variants[1];
+ const draw=p=>{
+  const arrows=[],boxes=[],labels=[];
+  const d={arrow:(x,y,u,v,c)=>arrows.push({x,y,u,v,c}),box:(x,y,w,h)=>boxes.push({x,y,w,h}),
+   text:(x,y,t)=>labels.push(t),ground(){},line(){},circle(){}};
+  mode.draw(d,p);
+  const reference=arrows.pop(),scale=(reference.u-reference.x)/10;
+  near(reference.v,reference.y);near(scale,2.5);
+  assert.ok(labels.includes('10 N（共通縮尺）'));
+  return {arrows,boxes,scale};
+ };
+ for(let a=1;a<=30;a++)for(let b=1;b<=30;b++)for(const focus of ['A','B','both']){
+  const {arrows,boxes,scale}=draw({a,b,focus});
+  const [A,B]=boxes,centA=A.y+A.h/2,centB=B.y+B.h/2,contact=A.y,bottom=A.y+A.h;
+  const expected=focus==='A'?[[centA,a],[contact,b],[bottom,-a-b]]:
+   focus==='B'?[[centB,b],[contact,-b]]:[[centB,b],[centA,a],[bottom,-a-b]];
+  assert.equal(arrows.length,expected.length);
+  for(const [i,[y,force]] of expected.entries()){
+   const r=arrows[i];near(r.x,300);near(r.u,r.x);near(r.y,y);near(r.v-r.y,force*scale);
+   assert.ok(r.y>=B.y&&r.v>=B.y&&r.y<=bottom&&r.v<=bottom);
+  }
+  // No intersecting shafts or tips, even at maximum weight.
+  for(let i=0;i<arrows.length;i++)for(let j=i+1;j<arrows.length;j++){
+   const r=arrows[i],s=arrows[j];
+   assert.ok(Math.max(r.y,r.v)<=Math.min(s.y,s.v)||Math.max(s.y,s.v)<=Math.min(r.y,r.v));
+  }
+ }
+ const before=draw({a:12,b:4,focus:'A'}).arrows,after=draw({a:24,b:4,focus:'A'}).arrows;
+ near(after[0].v-after[0].y,2*(before[0].v-before[0].y));
+ assert.deepEqual(after[1],before[1]);
+ near(after[2].v-after[2].y,1.75*(before[2].v-before[2].y));
+ const bBefore=draw({a:12,b:4,focus:'B'}).arrows,bAfter=draw({a:30,b:4,focus:'B'}).arrows;
+ assert.deepEqual(bBefore,bAfter);
+});
