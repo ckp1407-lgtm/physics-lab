@@ -74,3 +74,9 @@
 .simulation-choice[aria-pressed="true"]{color:#fff;background:var(--nav);border-color:var(--nav);box-shadow:0 2px 5px #14283d17}
 .simulation-choice:hover:not([aria-pressed="true"]){background:#f5f9fc}
 .simulation-host{min-width:0}
+
+/* Playback and timeline stay next to the animated diagram, even on mobile. */
+.animation-timing{background:#f4f8fb;border:1px solid #dbe5ed;border-radius:11px;padding:12px 14px;margin:2px 0 10px}
+.animation-timing .play-row{margin-bottom:9px}
+.animation-timing .control{margin:0}
+@media(max-width:650px){.animation-timing{padding:10px 10px 7px}}

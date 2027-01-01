@@ -1,4 +1,4 @@
-import mechanics from './lessons/mechanics.js?v=0.3.0';
+import mechanics from './lessons/mechanics.js?v=0.4.0';
 import energy from './lessons/energy.js';
 import heat from './lessons/heat.js';
 import waves from './lessons/waves.js';
@@ -76,20 +76,35 @@ function renderHome(view){
  }
  field.addEventListener('input',()=>{homeQuery=field.value;paint()});paint();
 }
+function controlMax(c){
+ return active.animation?.key===c.id&&active.animation.maxFor?active.animation.maxFor(values):c.max;
+}
 function control(c){
  let w=el('div','control'),line=el('div','control-line'),label=el('label','',c.label);label.htmlFor='control-'+c.id;
  line.append(label);
  const field=c.options?el('select'):el('input');field.id='control-'+c.id;field.dataset.key=c.id;
  if(c.options){for(const [v,l] of c.options){let opt=el('option','',l);opt.value=v;field.append(opt)}}
- else{const out=el('output','',fmt(values[c.id],3)+(c.unit?' '+c.unit:''));out.id='out-'+c.id;out.htmlFor=field.id;line.append(out);field.type='range';field.min=c.min;field.max=c.max;field.step=c.step;field.setAttribute('aria-label',c.label);}
- field.value=values[c.id];field.addEventListener('input',()=>{if(playing&&active.animation?.key===c.id)stop();values[c.id]=c.options?field.value:Number(field.value);refresh();});
- w.append(line,field);if(!c.options){let limits=el('div','limit');limits.append(el('span','',fmt(c.min,3)),el('span','',fmt(c.max,3)+(c.unit?' '+c.unit:'')));w.append(limits)}
+ else{const out=el('output','',fmt(values[c.id],3)+(c.unit?' '+c.unit:''));out.id='out-'+c.id;out.htmlFor=field.id;line.append(out);field.type='range';field.min=c.min;field.max=controlMax(c);field.step=c.step;field.setAttribute('aria-label',c.label);}
+ field.value=values[c.id];field.addEventListener('input',()=>{
+  const animation=active.animation;
+  if(playing&&(animation?.key===c.id||animation?.restartOnParameterChange))stop();
+  values[c.id]=c.options?field.value:Number(field.value);
+  if(animation?.restartOnParameterChange&&animation.key!==c.id)values[animation.key]=active.controls.find(x=>x.id===animation.key).min;
+  refresh();
+ });
+ w.append(line,field);if(!c.options){let limits=el('div','limit');const upper=el('span','',fmt(controlMax(c),3)+(c.unit?' '+c.unit:''));upper.id='limit-'+c.id;limits.append(el('span','',fmt(c.min,3)),upper);w.append(limits)}
  return w;
 }
 function refresh(){
  if(!current||!canvas)return;
  for(const c of active.controls){
   const input=$('control-'+c.id),out=$('out-'+c.id);
+  if(input&&!c.options){
+   const max=controlMax(c);
+   if(String(input.max)!==String(max))input.max=max;
+   values[c.id]=clamp(values[c.id],c.min,max);
+   const limit=$('limit-'+c.id);if(limit)limit.textContent=fmt(max,3)+(c.unit?' '+c.unit:'');
+  }
   if(input&&String(input.value)!==String(values[c.id]))input.value=values[c.id];
   if(out)out.textContent=fmt(values[c.id],3)+(c.unit?' '+c.unit:'');
   if(input&&c.options===undefined)input.setAttribute('aria-valuetext',fmt(values[c.id],3)+(c.unit?' '+c.unit:''));
@@ -104,11 +119,14 @@ function refresh(){
 }
 function stop(){playing=false;cancelAnimationFrame(frame);const b=$('play');if(b){b.textContent='再生';b.setAttribute('aria-pressed','false')}}
 function toggle(){
- if(playing){stop();return}playing=true;last=performance.now();$('play').textContent='一時停止';$('play').setAttribute('aria-pressed','true');
- const key=active.animation.key,ctrl=active.controls.find(c=>c.id===key);
+ if(playing){stop();return}
+ const animation=active.animation,key=animation.key,ctrl=active.controls.find(c=>c.id===key);
+ if(animation.restartAtEnd&&values[key]>=controlMax(ctrl)){values[key]=ctrl.min;refresh()}
+ playing=true;last=performance.now();$('play').textContent='一時停止';$('play').setAttribute('aria-pressed','true');
  let shown=0;
- const tick=now=>{if(!playing)return;const dt=Math.min(.12,(now-last)/1000);last=now;values[key]+=dt*active.animation.rate;
- if(values[key]>ctrl.max){if(active.animation.loop)values[key]=ctrl.min;else{values[key]=ctrl.max;stop();refresh();return}}
+ const tick=now=>{if(!playing)return;const dt=Math.min(.12,Math.max(0,(now-last)/1000));last=now;
+ const max=controlMax(ctrl);values[key]+=dt*(animation.rateFor?animation.rateFor(values):animation.rate);
+ if(values[key]>=max){if(animation.loop)values[key]=ctrl.min;else{values[key]=max;stop();refresh();return}}
  if(now-shown>32){refresh();shown=now}frame=requestAnimationFrame(tick)};
  frame=requestAnimationFrame(tick);
 }
@@ -149,8 +167,11 @@ function renderLab(host,mode,states){
  const body=el('div','lab-body'),viz=el('div','viz');canvas=el('canvas');canvas.setAttribute('role','img');viz.append(canvas);
  const legend=el('div','legend');for(const item of active.legend){let t=el('span'),dot=el('span','dot');dot.style.background=item.color;t.append(dot,document.createTextNode(item.name));legend.append(t)}viz.append(legend);body.append(viz);
  controlsEl=el('div','controls');controlsEl.append(el('h3','','パラメータ'));
- if(active.animation){const row=el('div','play-row'),play=el('button','','再生'),rewind=el('button','','最初から');play.id='play';play.setAttribute('aria-pressed','false');play.addEventListener('click',toggle);rewind.addEventListener('click',()=>{stop();values[active.animation.key]=active.controls.find(c=>c.id===active.animation.key).min;refresh()});row.append(play,rewind);controlsEl.append(row)}
- for(const c of active.controls)controlsEl.append(control(c));body.append(controlsEl);card.append(body);let read=el('div','readouts');read.id='readouts';card.append(read);host.append(card);
+ if(active.animation){const row=el('div','play-row'),play=el('button','','再生'),rewind=el('button','','最初から');play.id='play';play.setAttribute('aria-pressed','false');play.addEventListener('click',toggle);rewind.addEventListener('click',()=>{stop();values[active.animation.key]=active.controls.find(c=>c.id===active.animation.key).min;refresh()});row.append(play,rewind);
+  if(active.animation.nearCanvas){const timing=el('div','animation-timing');timing.append(row,control(active.controls.find(c=>c.id===active.animation.key)));viz.append(timing)}
+  else controlsEl.append(row)
+ }
+ for(const c of active.controls)if(!(active.animation?.nearCanvas&&active.animation.key===c.id))controlsEl.append(control(c));body.append(controlsEl);card.append(body);let read=el('div','readouts');read.id='readouts';card.append(read);host.append(card);
  let study=el('section','study');study.append(el('h2','','確認してみよう'));const ol=el('ol');for(const a of active.study)ol.append(el('li','',a));study.append(ol);host.append(study);
  observer=new ResizeObserver(()=>refresh());observer.observe(canvas);refresh();
 }

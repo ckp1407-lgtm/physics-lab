@@ -1,4 +1,4 @@
-import floatingSimulation from './floating.js';
+import floatingSimulation from './floating.js?v=0.4.0';
 import {G,rad,clamp,vector,add,magnitude,spring,friction,buoyancy,fmt} from '../physics.js';
 import {C,L,forceArrow} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';

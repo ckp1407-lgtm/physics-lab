@@ -24,7 +24,11 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  globalThis.document={createElement:tag=>new Element(tag),createTextNode:t=>Object.assign(new Element('#text'),{textContent:String(t)}),getElementById:id=>findAll(root,e=>e.id===id)[0]||null,title:''};
  globalThis.window={scrollTo:()=>{}};
  globalThis.location={hash:''};
- globalThis.cancelAnimationFrame=()=>{};
+ let nextFrame=0,frames=new Map();
+ globalThis.requestAnimationFrame=fn=>{const id=++nextFrame;frames.set(id,fn);return id};
+ globalThis.cancelAnimationFrame=id=>frames.delete(id);
+ const tick=now=>{const pending=[...frames.values()];frames.clear();for(const fn of pending)fn(now)};
+
  globalThis.ResizeObserver=class{observe(){}disconnect(){}};
  const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
  const events={};globalThis.addEventListener=(k,fn)=>events[k]=fn;
@@ -62,14 +66,42 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  tabs[1].emit('click');
  assert.equal(tabs[1].attributes['aria-pressed'],'true');
  assert.equal(nodes['lesson-picker'].value,'18');
- assert.equal(metrics()['水面から出る高さ'],'0.32');
- change('rhoObject',1000);assert.equal(metrics()['状態'],'中性浮力');assert.equal(metrics()['水面から出る高さ'],'0');
+ assert.equal(metrics()['最終的に水面から出る高さ'],'0.32');
+ change('rhoObject',1000);assert.equal(metrics()['状態'],'中性浮力');assert.equal(metrics()['最終的に水面から出る高さ'],'0');
  change('rhoObject',1500);assert.equal(metrics()['状態'],'沈む');
- change('rhoObject',500);assert.equal(metrics()['水面から出る高さ'],'0.4');
- change('h',3);assert.equal(metrics()['水面から出る高さ'],'0.4');
- change('area',.2);assert.equal(metrics()['水面から出る高さ'],'0.4');
+ change('rhoObject',500);assert.equal(metrics()['最終的に水面から出る高さ'],'0.4');
+ change('h',3);assert.equal(metrics()['最終的に水面から出る高さ'],'0.4');
+ change('area',.2);assert.equal(metrics()['最終的に水面から出る高さ'],'0.4');
  tabs[0].emit('click');assert.equal(Number(find('control-h').value),2);assert.equal(find('control-rhoObject'),null);
  tabs[1].emit('click');assert.equal(Number(find('control-rhoObject').value),500);
- cls(view,'reset')[0].emit('click');assert.equal(Number(find('control-rhoObject').value),600);assert.equal(metrics()['水面から出る高さ'],'0.32');
+ cls(view,'reset')[0].emit('click');assert.equal(Number(find('control-rhoObject').value),600);assert.equal(metrics()['最終的に水面から出る高さ'],'0.32');
+
+ // Animation starts at the initial depth and can be played, paused, scrubbed and rewound.
+ assert.equal(Number(find('control-t').value),0);
+ assert.equal(metrics()['現在の水面上の高さ'],'0');
+ assert.equal(metrics()['現在の浮力'],'784');
+ const end=Number(find('control-t').max);
+ assert.ok(end>0&&end<10);
+ find('play').emit('click');assert.equal(find('play').textContent,'一時停止');
+ let time=performance.now();
+ for(let i=0;i<12;i++)tick(time+=100);
+ assert.ok(Number(find('control-t').value)>0);
+ assert.ok(Number(metrics()['現在の速度（上向き正）'])>0);
+ find('play').emit('click');assert.equal(frames.size,0);
+ const paused=Number(find('control-t').value);tick(time+=100);
+ assert.equal(Number(find('control-t').value),paused);
+ change('t',end);assert.equal(metrics()['現在の水面上の高さ'],'0.32');
+ assert.equal(metrics()['現在の速度（上向き正）'],'0');
+ find('play').emit('click');assert.equal(Number(find('control-t').value),0);
+ time=performance.now();
+ for(let i=0;i<60;i++)tick(time+=100);
+ assert.equal(frames.size,0);assert.equal(find('play').textContent,'再生');
+ assert.equal(metrics()['現在の水面上の高さ'],'0.32');
+ const rewind=cls(view,'play-row')[0].children[1];
+ rewind.emit('click');assert.equal(Number(find('control-t').value),0);
+ change('t',end);change('rhoObject',1000);assert.equal(Number(find('control-t').value),0);
+ assert.equal(Number(find('control-t').max),.01);
+ find('play').emit('click');tabs[0].emit('click');assert.equal(frames.size,0);
+ tabs[1].emit('click');assert.equal(metrics()['状態'],'中性浮力');
 
 });
