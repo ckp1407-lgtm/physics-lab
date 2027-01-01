@@ -44,6 +44,48 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#39']);
  search.value='浮力';search.emit('input');assert.equal(cls(view,'home-lesson-card').length,0);
  cls(view,'reset')[0].emit('click');assert.equal(cls(view,'home-lesson-card').length,27);
+ // Lesson 13: four approved simulations, numeric entry, reveal, presets, and state retention.
+ {
+  location.hash='#13';events.hashchange();
+  const tabs=cls(view,'simulation-choice'),find=id=>document.getElementById(id);
+  const change=(id,v)=>{const field=find('control-'+id);field.value=String(v);field.emit('input')};
+  const exact=(id,v)=>{const field=find('out-'+id);field.value=String(v);field.emit('input');field.emit('change')};
+  const metrics=()=>Object.fromEntries(cls(view,'metric').map(n=>[n.children[0].textContent,n.children[1].textContent]));
+  assert.deepEqual(tabs.map(b=>b.textContent),['① 力の三要素','② 物体にはたらく力','③ 力の合成','④ 力の分解']);
+  exact('F',12.34);nearNumber(metrics()['力の大きさ'],12.34);
+  exact('angle',135);nearNumber(metrics()['力の向き'],135);
+  change('px',2);change('py',-1);assert.equal(metrics()['作用点（中心基準）'],'(2, -1)');
+  change('F',0);assert.equal(metrics()['力の向き'],'向きなし');
+  tabs[1].emit('click');
+  assert.equal(find('control-focus').closest('.control').hidden,true);
+  assert.equal(metrics()['受ける力の数'],'未表示');
+  find('action-reveal-forces').emit('click');nearNumber(metrics()['受ける力の数'],2);
+  assert.equal(find('action-reveal-forces').textContent,'力を隠す');
+  change('scene','stack');assert.equal(find('control-focus').closest('.control').hidden,false);
+  assert.equal(metrics()['受ける力の数'],'未表示');
+  find('action-reveal-forces').emit('click');nearNumber(metrics()['受ける力の数'],3);
+  change('focus','C');assert.equal(metrics()['受ける力の数'],'未表示');
+  find('action-reveal-forces').emit('click');nearNumber(metrics()['受ける力の数'],2);
+  change('scene','wall');assert.equal(find('control-focus').disabled,true);
+  find('action-reveal-forces').emit('click');nearNumber(metrics()['受ける力の数'],3);
+  assert.equal(metrics()['机からの垂直抗力'],undefined);
+  tabs[2].emit('click');nearNumber(metrics()['合力の大きさ'],5);
+  nearNumber(metrics()['合力の角度'],36.87);
+  find('action-same').emit('click');nearNumber(metrics()['合力の大きさ'],7);
+  find('action-opposite').emit('click');nearNumber(metrics()['合力の大きさ'],1);
+  exact('f2',4);nearNumber(metrics()['合力の大きさ'],0);assert.equal(metrics()['合力の角度'],'向きなし');
+  find('action-perpendicular').emit('click');nearNumber(metrics()['合力の角度'],45);
+  tabs[3].emit('click');nearNumber(metrics()['水平成分 Fₓ'],6);nearNumber(metrics()['鉛直成分 Fᵧ'],8);
+  assert.equal(find('control-fx').closest('.control').hidden,true);
+  change('mode','components');assert.equal(find('control-F').closest('.control').hidden,true);
+  assert.equal(find('out-F').disabled,true);assert.equal(find('out-fx').disabled,false);
+  exact('fx',-3);exact('fy',-4);nearNumber(metrics()['力の大きさ F'],5);nearNumber(metrics()['角度'],233.13);
+  exact('fx',2.7);nearNumber(find('out-fx').value,3);nearNumber(metrics()['力の大きさ F'],5);
+  change('mode','polar');nearNumber(find('out-F').value,10);nearNumber(find('out-angle').value,53.13);
+  change('mode','components');nearNumber(find('out-fx').value,3);nearNumber(find('out-fy').value,-4);
+  tabs[0].emit('click');nearNumber(find('out-F').value,0);nearNumber(find('out-angle').value,135);
+  cls(view,'reset')[0].emit('click');nearNumber(find('out-F').value,10);
+ }
  location.hash='#14';events.hashchange();
  assert.equal(cls(view,'home-lesson-card').length,0);
  assert.equal(nodes['lesson-picker'].value,'14');

@@ -1,4 +1,4 @@
-import mechanics from './lessons/mechanics.js?v=0.21.3';
+import mechanics from './lessons/mechanics.js?v=0.21.4';
 import energy from './lessons/energy.js?v=0.13.0';
 import heat from './lessons/heat.js?v=0.19.0';
 import waves from './lessons/waves.js?v=0.20.2';
@@ -183,6 +183,10 @@ function refresh(){
  // Only controls relevant to the selected simulation mode are shown.
  const visibility={28:{H:values.mode==='track',L:values.mode==='track',v:values.mode==='rough',mu:values.mode==='rough'}}[current.id]||{};
  for(const [key,show] of Object.entries(visibility)){const child=$('control-'+key)?.closest('.control');if(child)child.hidden=!show}
+ for(const action of active.actionButtons||[]){
+  const button=$('action-'+action.id);
+  if(button){button.textContent=action.label(values);if(action.pressed)button.setAttribute('aria-pressed',String(action.pressed(values)))}
+ }
  const play=$('play');
  if(play&&active.animation){const timing=active.controls.find(c=>c.id===active.animation.key);play.disabled=controlMax(timing)<=controlMin(timing);}
  const compare=$('comparison-rows');
@@ -319,7 +323,16 @@ function renderLab(host,mode,states){
   live.append(c);viz.append(live);
  }
  canvas=el('canvas');if(active.canvasHeight){canvas.style.aspectRatio='600 / '+active.canvasHeight;canvas.style.minHeight='0';canvas.style.maxHeight='none';}canvas.setAttribute('role','img');viz.append(canvas);
- const legend=el('div','legend');for(const item of active.legend){let t=el('span'),dot=el('span','dot');dot.style.background=item.color;t.append(dot,document.createTextNode(item.name));legend.append(t)}viz.append(legend);body.append(viz);
+ const legend=el('div','legend');for(const item of active.legend){let t=el('span'),dot=el('span','dot');dot.style.background=item.color;t.append(dot,document.createTextNode(item.name));legend.append(t)}if(active.legend.length)viz.append(legend);
+ if(active.actionButtons){
+  const row=el('div','play-row');
+  for(const action of active.actionButtons){
+   const b=el('button','',action.label(values));b.id='action-'+action.id;b.type='button';
+   b.addEventListener('click',()=>{action.run(values);refresh()});row.append(b);
+  }
+  viz.append(row);
+ }
+ body.append(viz);
  controlsEl=el('div','controls');controlsEl.append(el('h3','','パラメータ'));
  if(active.animation){const row=el('div','play-row'),play=el('button','','再生'),rewind=el('button','',active.animation.rewindLabel||'最初から');play.id='play';play.setAttribute('aria-pressed','false');play.addEventListener('click',toggle);rewind.addEventListener('click',()=>{stop();values[active.animation.key]=controlMin(active.controls.find(c=>c.id===active.animation.key));refresh()});row.append(play,rewind);
   if(active.animation.nearCanvas){const timing=el('div','animation-timing');timing.append(row,control(active.controls.find(c=>c.id===active.animation.key)));viz.append(timing)}

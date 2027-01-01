@@ -1,12 +1,13 @@
+import forceRepresentationLesson from './force-representation.js?v=0.21.4';
 import forceBalanceLesson from './force-balance.js?v=0.21.3';
 import floatingSimulation from './floating.js?v=0.4.0';
-import {G,rad,clamp,vector,add,magnitude,spring,friction,buoyancy,fmt} from '../physics.js';
+import {G,rad,clamp,spring,friction,buoyancy,fmt} from '../physics.js';
 import {horizontalAt,coupledAt,inclineAt,motionBounds,MOTION_DURATION} from '../surface-motion.js?v=0.8.0';
-import {C,L,forceArrow} from '../draw.js';
+import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
 const gravity=s('g','重力加速度 g',1.6,9.8,.1,9.8,'m/s²');
 const mass=(v=2)=>s('m','質量 m',.5,10,.5,v,'kg');
-const legends={forces:[L('力₁',C.blue),L('力₂',C.orange),L('合力',C.green)],contact:[L('加えた力',C.blue),L('接触力',C.orange)]};
+const legends={contact:[L('加えた力',C.blue),L('接触力',C.orange)]};
 const surfaceControls=()=>[
  o('surface','面の種類',[['smooth','滑らかな面'],['rough','粗い面']]),
  {...s('muS','静止摩擦係数 μ',0,1,.05,.4),disabledWhen:p=>p.surface==='smooth'},
@@ -40,16 +41,7 @@ function drawTrack(d,track,z,groundY){
 }
 const incline=(p,t=p.t??0)=>inclineAt(p.m,p.theta,p.F,p,t);
 const lessons=group('力と運動',[
-sim(13,'力の表し方','2つの力を変えて、力の向き・大きさと合成を確認しよう。',['F = F₁ + F₂'],
- [s('f1','力 F₁',0,10,.5,6,'N'),s('a1','向き θ₁',0,360,5,0,'°'),s('f2','力 F₂',0,10,.5,4,'N'),s('a2','向き θ₂',0,360,5,90,'°')],
- (d,p)=>{const a=vector(p.f1,p.a1),b=vector(p.f2,p.a2),r=add(a,b),x=300,y=200,k=9;
- d.line(28,y,572,y,C.grid,1);d.line(x,18,x,382,C.grid,1);d.text(565,y-15,'x',C.muted);d.text(x+12,22,'y',C.muted);
- d.arrow(x,y,x+k*a.x,y-k*a.y,C.blue,4);d.arrow(x,y,x+k*b.x,y-k*b.y,C.orange,4);
- d.line(x+k*a.x,y-k*a.y,x+k*r.x,y-k*r.y,C.muted,2,[6,5]);d.line(x+k*b.x,y-k*b.y,x+k*r.x,y-k*r.y,C.muted,2,[6,5]);
- d.arrow(x,y,x+k*r.x,y-k*r.y,C.green,4);d.circle(x,y,5,C.ink);
- d.text(28,365,'作用点を原点とした力のベクトル',C.muted,16);},
- p=>{const a=add(vector(p.f1,p.a1),vector(p.f2,p.a2));return[m('合力の大きさ',magnitude(a),'N'),m('x 成分',a.x,'N'),m('y 成分',a.y,'N')]},
- ['力の大きさが同じで逆向きにすると、合力はいくつになる？','2つの力を直角にして、合力とそれぞれの力を比べよう。'],legends.forces),
+forceRepresentationLesson,
 forceBalanceLesson,
 sim(15,'作用・反作用の法則','2つの物体が互いに及ぼす力を比較しよう。',['F(A→B) = −F(B→A)'],
  [s('F','物体間の力',0,20,1,12,'N'),o('mode','力の種類',[['push','押す'],['pull','引き合う']])],
