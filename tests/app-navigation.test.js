@@ -306,12 +306,16 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  time=performance.now();for(let i=0;i<40;i++)tick(time+=100);
  nearNumber(find('control-t').value,stopTime);assert.equal(frames.size,0);
  cls(view,'animation-timing')[0].children[0].children[1].emit('click');nearNumber(find('control-t').value,0);
- // Lesson 29: independent V-T and P-T views, animation, and data disclosure.
+ // Lesson 29: independent V-T and P-T views, observation point and animation.
  location.hash='#29';events.hashchange();
  const gasTabs=cls(view,'simulation-choice');
  assert.equal(gasTabs.length,2);assert.equal(gasTabs[0].attributes['aria-pressed'],'true');
- assert.equal(find('comparison-rows').children.length,5);
- nearNumber(metrics()['推定した絶対零度 −b/a'],-273.22);
+ assert.equal(find('comparison-rows'),null);
+ for(const id of ['range','count','error','stage'])assert.equal(find('control-'+id),null);
+ nearNumber(find('control-obsTemp').min,-273.15);nearNumber(find('control-obsTemp').max,100);
+ nearNumber(find('control-obsTemp').step,.05);
+ nearNumber(metrics()['絶対零度（理想気体の外挿）'],-273.15);
+ nearNumber(metrics()['絶対温度 T'],273.15);
  assert.equal(find('control-p0'),null);
  assert.equal(frames.size,1);assert.equal(find('play').textContent,'一時停止');
  time=performance.now();tick(time+=33);assert.equal(frames.size,1);
@@ -322,12 +326,11 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  find('play').emit('click');assert.equal(frames.size,0);
  change('obsTemp',-100);nearNumber(metrics()['観察中の体積（理想値）'],1.268);
  assert.equal(frames.size,0);find('play').emit('click');assert.equal(frames.size,1);
- change('stage','points');assert.equal(metrics()['直線の傾き a'],'未表示');
- change('stage','fit');assert.equal(metrics()['推定した絶対零度 −b/a'],'未表示');
- change('stage','extend');
- change('count',2);assert.equal(find('comparison-rows').children.length,2);
- change('range','narrow');change('error',3);
- assert.notEqual(metrics()['推定した絶対零度 −b/a'],'-273.22');
+ change('obsTemp',-273.15);nearNumber(metrics()['絶対温度 T'],0);
+ nearNumber(metrics()['観察中の体積（理想値）'],0);
+ nearNumber(metrics()['粒子数（模式）'],40);
+ tick(time+=33);assert.equal(frames.size,1);
+ change('obsTemp',-100);
  gasTabs[1].emit('click');
  assert.equal(gasTabs[1].attributes['aria-pressed'],'true');
  assert.equal(find('comparison-rows'),null);assert.equal(find('control-v0'),null);
@@ -338,11 +341,11 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  change('t',100);nearNumber(metrics()['粒子数（模式）'],30);
  nearNumber(metrics()['現在の絶対圧力 P'],204.91);
  gasTabs[0].emit('click');nearNumber(find('control-v0').value,2);nearNumber(find('control-obsTemp').value,-100);
- assert.equal(find('comparison-rows').children.length,2);
+ assert.equal(find('comparison-rows'),null);
  gasTabs[1].emit('click');nearNumber(find('control-p0').value,150);nearNumber(find('control-t').value,100);
  cls(view,'reset')[0].emit('click');assert.equal(frames.size,0);nearNumber(metrics()['粒子数（模式）'],20);
  gasTabs[0].emit('click');cls(view,'reset')[0].emit('click');
- nearNumber(metrics()['推定した絶対零度 −b/a'],-273.22);assert.equal(frames.size,0);
+ nearNumber(metrics()['絶対温度 T'],273.15);nearNumber(metrics()['観察中の体積（理想値）'],1);assert.equal(frames.size,0);
  find('play').emit('click');assert.equal(frames.size,1);
  location.hash='#home';events.hashchange();assert.equal(frames.size,0);const q=find('home-search');q.value='鉛直方向のばね';q.emit('input');
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#26']);

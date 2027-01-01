@@ -38,3 +38,11 @@ export function particleBounds(chamber){
  const {left,right,top,bottom}=chamber;
  return {left:left+8,top:top+8,width:right-left-16,height:Math.max(0,bottom-top-16)};
 }
+
+// The ideal volume tends to zero, so the available height and particle marker
+// radii must shrink as well. Hide markers in a collapsed/subpixel chamber.
+export function volumeParticleBounds(chamber){
+ const {left,right,top,bottom}=chamber,available=Math.max(0,bottom-top);
+ const radius=Math.min(5,available/3),padding=radius+Math.min(3,available/6);
+ return {left:left+padding,top:top+padding,width:right-left-2*padding,height:Math.max(0,available-2*padding),radius,visible:available>=1};
+}
