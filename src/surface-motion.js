@@ -27,3 +27,52 @@ export function coupledMotion(M,m,F,settings={}){
  return {...z,frictionA,frictionB,f,netA:M*z.a,netB:m*z.a,staticExample,
   limitA:z.limit*M/total,limitB:z.limit*m/total};
 }
+
+// Exact piecewise constant-acceleration trajectory with Coulomb friction.
+// Once kinetic friction stops the object, test static friction again; the
+// same constant external force can either hold it at rest or reverse it.
+export const MOTION_DURATION=3;
+export function horizontalAt(m,F,p,t=p.t??0){
+ const time=clamp(t,0,MOTION_DURATION),v0=p.motion==='right'?Math.abs(p.v0??3):p.motion==='left'?-Math.abs(p.v0??3):0;
+ const initial=horizontalMotion(m,F,{...p,motion:v0>0?'right':v0<0?'left':'rest'});
+ const stopTime=v0*initial.a<0?-v0/initial.a:Infinity;
+ const atRest=(dt,x0)=>{
+  const start=horizontalMotion(m,F,{...p,motion:'rest'}),velocity=start.a*dt;
+  const z=dt>0&&start.direction!==0?horizontalMotion(m,F,{...p,motion:start.direction>0?'right':'left'}):start;
+  return {...z,x:x0+.5*start.a*dt*dt,velocity};
+ };
+ let z;
+ if(v0===0)z=atRest(time,0);
+ else if(time<stopTime)z={...initial,x:v0*time+.5*initial.a*time*time,velocity:v0+initial.a*time};
+ else{
+  const stopX=v0*stopTime+.5*initial.a*stopTime*stopTime;
+  z=atRest(time-stopTime,stopX);
+ }
+ return {...z,time,v0,stopTime};
+}
+
+export function coupledAt(M,m,F,p,t=p.t??0){
+ const total=M+m,z=horizontalAt(total,F,p,t);
+ return {...z,frictionA:z.resistance*M/total,frictionB:z.resistance*m/total,
+  f:F*m/total,netA:M*z.a,netB:m*z.a,staticExample:z.rough&&z.direction===0&&F>0,
+  limitA:z.limit*M/total,limitB:z.limit*m/total};
+}
+
+// Keep the spatial scale constant throughout playback, fitting the endpoints
+// and any turning point to the canvas. The blocks are schematic, not to scale.
+export function motionBounds(sample){
+ const first=sample(0),last=sample(MOTION_DURATION);
+ let lo=Math.min(first.x,last.x,0),hi=Math.max(first.x,last.x,0);
+ if(first.stopTime<=MOTION_DURATION){
+  const atStop=sample(first.stopTime);
+  lo=Math.min(lo,atStop.x);hi=Math.max(hi,atStop.x);
+ }
+ // Quantize the visible span so nearby parameter changes can be compared
+ // on the same scale, instead of stretching every motion to the whole track.
+ const span=hi-lo,range=[3,5,10,20,50,100,200,500,1000].find(r=>r>=span)||Math.ceil(span/1000)*1000;
+ if(span<1e-10)return {lo:-range/2,hi:range/2};
+ if(lo===0)return {lo:0,hi:range};
+ if(hi===0)return {lo:-range,hi:0};
+ const pad=(range-span)/2;
+ return {lo:lo-pad,hi:hi+pad};
+}

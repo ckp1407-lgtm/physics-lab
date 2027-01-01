@@ -123,6 +123,27 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
   change('surface','rough');nearNumber(muS.value,.3);nearNumber(muK.value,.3);
   cls(view,'reset')[0].emit('click');assert.equal(surf.value,'smooth');
   assert.equal(muS.disabled,true);assert.equal(muK.disabled,true);nearNumber(muS.value,.4);
+  // The initial-speed slider is inactive at rest, and the timeline starts at 0.
+  assert.equal(find('control-v0').disabled,true);
+  assert.equal(Number(find('control-t').value),0);
+  const velocityKey=id===19?'速度（右向き正）':'共通の速度';
+  const positionKey=id===19?'変位（右向き正）':'共通の変位';
+  nearNumber(metrics()[velocityKey],0);nearNumber(metrics()[positionKey],0);
+  find('play').emit('click');time=performance.now();for(let i=0;i<10;i++)tick(time+=100);
+  assert.ok(Number(find('control-t').value)>0);assert.ok(Number(metrics()[positionKey])>0);
+  find('play').emit('click');assert.equal(frames.size,0);
+  change('t',2);nearNumber(metrics()[velocityKey],8);nearNumber(metrics()[positionKey],8);
+  change('motion','right');assert.equal(find('control-v0').disabled,false);
+  nearNumber(find('control-t').value,0);nearNumber(metrics()[velocityKey],3);
+  change('v0',4);nearNumber(metrics()[velocityKey],4);
+  change('surface','rough');change('muS',.8);change('muK',.6);
+  change('F',0);if(id===19)change('R',0);
+  change('t',2);nearNumber(metrics()[velocityKey],0);assert.equal(metrics()['状態'],'静止');
+  const stopped=Number(metrics()[positionKey]);change('t',3);nearNumber(metrics()[positionKey],stopped);
+  find('play').emit('click');nearNumber(find('control-t').value,0);
+  change('F',2);assert.equal(frames.size,0);nearNumber(find('control-t').value,0);
+  change('t',1);cls(view,'animation-timing')[0].children[0].children[1].emit('click');nearNumber(find('control-t').value,0);
+
  }
  function nearNumber(a,b){assert.ok(Math.abs(Number(a)-b)<1e-8,`${a} != ${b}`)}
 
