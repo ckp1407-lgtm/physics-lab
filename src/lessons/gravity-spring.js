@@ -151,7 +151,7 @@ const hangingGeometry=p=>{
 const hanging=sim(16,'重力と弾性力のつり合い','おもりを吊り下げて静止したときの伸びを求め、追加のおもりでどれだけ変化するか確かめよう。',['mg = kx','x = mg/k'],
  [mass('m','物体の質量',.1,3,1.5),mass('extra','追加するおもりの質量',0,2,0),kControl('k','ばね定数 k',98,40),natural(20),gravity()],
  (d,p)=>{
-  const q=hangingGeometry(p),cx=270,dim=545,w=86;
+  const q=hangingGeometry(p),cx=270,dim=420,w=86;
   d.ground(cx-85,q.top,170);coil(d,cx,q.top,cx,q.end);
   d.line(20,q.nat,cx-17,q.nat,C.muted,1.5,[5,5]);d.text(20,q.nat-15,'自然長',C.muted,21);
   if(q.delta>1e-10){
@@ -164,7 +164,7 @@ const hanging=sim(16,'重力と弾性力のつり合い','おもりを吊り下�
   if(q.W===0)d.circle(cx,q.cy,3,C.muted);
   d.line(dim,q.nat,dim,q.end,C.muted,1.5);
   for(const y of [q.nat,q.end])d.line(dim-7,y,dim+7,y,C.muted,1.5);
-  d.text(dim+12,(q.nat+q.end)/2,'x',C.muted,22);
+  d.text(dim+12,(q.nat+q.end)/2,'x = '+fmt(q.x/100,5)+' m',C.muted,22);
   d.text(22,q.height-25,'合力 0 N',C.ink,23);
   forceScale(d,q.height-25,q.sf,20);
  },

@@ -4,10 +4,12 @@ import lesson,{gravityComparison,hookeState,springComparison,hangingEquilibrium}
 const defaults=l=>Object.fromEntries(l.controls.map(c=>[c.id,c.value]));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' != '+b);
 function drawing(l,p){
- const a=[],paths=[];
+ const a=[],paths=[],texts=[],lines=[];
  const d={arrow:(x,y,u,v,color)=>a.push({x,y,u,v,color,length:Math.hypot(u-x,v-y)}),path:(points,color)=>paths.push({points,color})};
- for(const f of ['text','line','rect','circle','ground'])d[f]=()=>{};
- l.draw(d,p);return {a,paths};
+ d.text=(x,y,label,color,size,align='left')=>texts.push({x,y,label,size,align});
+ d.line=(x,y,u,v)=>lines.push({x,y,u,v});
+ for(const f of ['rect','circle','ground'])d[f]=()=>{};
+ l.draw(d,p);return {a,paths,texts,lines};
 }
 test('第16講① 質量が不変、重力はgに比例、矢印の固定縮尺',()=>{
  const p=defaults(lesson),q=gravityComparison(p);
@@ -49,4 +51,25 @@ test('第16講④ つり合い・おもり追加・自然長と独立した固�
  const max={...p,m:3,extra:2,k:40,L0:30,g:10},z=hangingEquilibrium(max),height=l.canvasHeightFor(max);
  near(z.x,125);assert.ok(height>l.canvasHeightFor(p));
  for(const f of drawing(l,max).a){assert.ok(f.y>=0&&f.v>=0&&f.y<=height&&f.v<=height);near(f.length,150)}
+});
+
+test('第16講④ 図中の伸びは質量・追加質量・ばね定数・重力加速度に連動し、寸法線中央に表示',()=>{
+ const l=lesson.variants[2],p=defaults(l);
+ const example={...p,m:2.3,extra:0,k:98,g:9.8};
+ for(const [params,expected] of [
+  [example,'0.23'],[{...example,m:1},'0.1'],[{...example,extra:.7},'0.3'],
+  [{...example,k:196},'0.115'],[{...example,g:4.9},'0.115'],
+  [{...example,g:0},'0'],[{...example,L0:30},'0.23'],
+  [{...example,m:3,extra:2,k:40,g:10},'1.25'],
+  [{...example,m:.1,k:300,g:.1},'0.00003']
+ ]){
+  const {texts,lines}=drawing(l,params);
+  const label=texts.find(t=>t.label.startsWith('x = '));
+  assert.equal(label.label,'x = '+expected+' m');
+  const nat=32+3.2*params.L0,end=nat+3.2*hangingEquilibrium(params).x;
+  near(label.y,(nat+end)/2);
+  assert.ok(lines.some(s=>s.x===420&&s.u===420&&Math.abs(s.y-nat)<1e-8&&Math.abs(s.v-end)<1e-8));
+  assert.equal(label.x,432);
+  assert.equal(label.align,'left');
+ }
 });

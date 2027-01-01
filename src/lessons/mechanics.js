@@ -1,4 +1,4 @@
-import gravitySpringLesson from './gravity-spring.js?v=0.21.6';
+import gravitySpringLesson from './gravity-spring.js?v=0.21.7';
 import actionReactionLesson from './action-reaction.js?v=0.21.5';
 import forceRepresentationLesson from './force-representation.js?v=0.21.4';
 import forceBalanceLesson from './force-balance.js?v=0.21.3';
