@@ -1,4 +1,4 @@
-import mechanics from './lessons/mechanics.js?v=0.21.7';
+import mechanics from './lessons/mechanics.js?v=0.21.8';
 import energy from './lessons/energy.js?v=0.13.0';
 import heat from './lessons/heat.js?v=0.19.0';
 import waves from './lessons/waves.js?v=0.20.2';
@@ -330,7 +330,7 @@ function renderLab(host,mode,states){
   const row=el('div','play-row');
   for(const action of active.actionButtons){
    const b=el('button','',action.label(values));b.id='action-'+action.id;b.type='button';
-   b.addEventListener('click',()=>{action.run(values);refresh()});row.append(b);
+   b.addEventListener('click',()=>{if(action.pauseAnimation)stop();action.run(values);refresh()});row.append(b);
   }
   viz.append(row);
  }

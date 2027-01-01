@@ -1,9 +1,10 @@
+import frictionLab from './friction-lab.js?v=0.21.8';
 import gravitySpringLesson from './gravity-spring.js?v=0.21.7';
 import actionReactionLesson from './action-reaction.js?v=0.21.5';
 import forceRepresentationLesson from './force-representation.js?v=0.21.4';
 import forceBalanceLesson from './force-balance.js?v=0.21.3';
 import floatingSimulation from './floating.js?v=0.4.0';
-import {G,rad,clamp,friction,buoyancy,fmt} from '../physics.js';
+import {G,rad,clamp,buoyancy,fmt} from '../physics.js';
 import {horizontalAt,coupledAt,inclineAt,motionBounds,MOTION_DURATION} from '../surface-motion.js?v=0.8.0';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
@@ -46,13 +47,7 @@ forceRepresentationLesson,
 forceBalanceLesson,
 actionReactionLesson,
 gravitySpringLesson,
-sim(17,'2つの摩擦力','静止摩擦力は引く力とともに増加し、限界を超えると動摩擦力になる。',['f₀ = μN','f′ = μ′N'],
- [mass(),s('F','右向きの力 F',0,100,1,5,'N'),s('mu','静止摩擦係数 μ',.1,.8,.05,.5),s('ratio','動摩擦係数 / 静止摩擦係数',.2,.95,.05,.6),o('mode','物体の状態',[['rest','静止から引く'],['slide','すでに右へ滑っている']])],
- (d,p)=>{let z=friction(p.m,G,p.F,p.mu,p.mu*p.ratio,p.mode==='slide'),k=120/Math.max(1,p.F,z.limit);d.ground(40,184,520);d.box(230,110,140,74,'物体');d.arrow(300,132,300+p.F*k,132,C.blue,4);d.arrow(300,159,300-z.resist*k,159,C.orange,4);d.text(300,72,z.sliding?'動摩擦力':'静止摩擦力',z.sliding?C.orange:C.green,24,'center');
- const max=Math.max(10,z.limit*1.5,p.F*1.12),g=d.graph({xmax:max,ymin:0,ymax:Math.max(10,z.limit*1.25),left:69,right:563,top:235,bottom:337,xlabel:'引く力 [N]',ylabel:'摩擦力 [N]',xticks:3,yticks:2});
- g.poly([[0,0],[z.limit,z.limit]],C.blue,3);g.poly([[z.limit,z.resist===z.limit?z.limit*p.ratio:z.limit*p.ratio],[max,z.limit*p.ratio]],C.orange,3);d.line(g.X(z.limit),g.Y(z.limit),g.X(z.limit),g.Y(z.limit*p.ratio),C.muted,1.6,[4,4]);d.circle(g.X(p.F),g.Y(z.resist),5,C.green);},
- p=>{let z=friction(p.m,G,p.F,p.mu,p.mu*p.ratio,p.mode==='slide');return[m('最大静止摩擦力',z.limit,'N'),m('現在の摩擦力',z.resist,'N'),m('合力',z.net,'N'),m('動摩擦係数',p.mu*p.ratio,'',3)]},
- ['引く力を0から徐々に増やして、摩擦力がどう変わるか見よう。','静止摩擦係数と動摩擦係数の違いを確認しよう。'],[L('引く力／静止摩擦',C.blue),L('動摩擦',C.orange),L('現在の値',C.green)]),
+frictionLab,
 sim(18,'圧力・水圧・浮力','水深と水圧の関係、上下面の力の差、物体が浮く条件を確かめよう。',['P = F/S','P = ρgh','Fᵦ = ρVg'],
  [s('h','上面の深さ h₁',-.5,3,.1,.5,'m'),s('w','物体の高さ',.2,1.5,.1,.6,'m'),s('area','上下面の面積 S',.01,.2,.01,.1,'m²'),s('rho','液体の密度 ρ',800,1300,50,1000,'kg/m³')],
  (d,p)=>{let z=buoyancy(p.rho,G,p.h,p.w,p.area),scale=60,surf=64,top=surf+p.h*scale,bot=top+p.w*scale,w=60+Math.sqrt(p.area)*240,x=300-w/2;d.rect(38,surf,524,310,C.water,null);d.line(38,surf,562,surf,C.blue,2);d.text(45,surf-13,'液面 h = 0',C.blue,16);d.box(x,top,w,p.w*scale,'','#e9d8ba');let k=75/Math.max(1,z.F1,z.F2);if(z.F1)d.arrow(280,top,280,top+z.F1*k,C.orange,3);if(z.F2)d.arrow(320,bot,320,bot-z.F2*k,C.green,3);

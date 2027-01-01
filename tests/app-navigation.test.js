@@ -150,6 +150,34 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
   tabs[0].emit('click');nearNumber(find('out-m').value,.15);assert.equal(find('control-mode').value,'custom');
   cls(view,'reset')[0].emit('click');nearNumber(find('out-m').value,6);assert.equal(rows().length,3);
  }
+ // Lesson 17: four friction modes, exact entry, presets and time reset.
+ {
+  location.hash='#17';events.hashchange();
+  const tabs=cls(view,'simulation-choice'),find=id=>document.getElementById(id);
+  const change=(id,v)=>{const field=find('control-'+id);field.value=String(v);field.emit('input')};
+  const exact=(id,v)=>{const field=find('out-'+id);field.value=String(v);field.emit('input');field.emit('change')};
+  const metrics=()=>Object.fromEntries(cls(view,'metric').map(n=>[n.children[0].textContent,n.children[1].textContent]));
+  assert.deepEqual(tabs.map(b=>b.textContent),['① 静止摩擦力','② 動摩擦力','③ 摩擦力のグラフ','④ 摩擦力と運動']);
+  exact('F',9.8);nearNumber(metrics()['最大静止摩擦力'],9.8);assert.equal(metrics()['現在の静止摩擦力'],'9.8（左向き）');
+  exact('F',10);assert.equal(metrics()['現在の静止摩擦力'],'静止不可');
+  tabs[1].emit('click');assert.equal(metrics()['動摩擦力'],'5.88（左向き）');
+  change('speed',5);assert.equal(metrics()['動摩擦力'],'5.88（左向き）');
+  change('dir','-1');assert.equal(metrics()['動摩擦力'],'5.88（右向き）');
+  tabs[2].emit('click');nearNumber(metrics()['現在の摩擦力'],6);
+  exact('muS',.2);nearNumber(find('control-muK').max,.2);nearNumber(find('out-muK').value,.2);
+  change('mode','slide');nearNumber(metrics()['現在の摩擦力'],3.92);
+  tabs[3].emit('click');find('action-friction-rest').emit('click');nearNumber(metrics()['速度（右向き正）'],0);
+  find('action-friction-start').emit('click');exact('t',2);nearNumber(metrics()['速度（右向き正）'],6.12);
+  find('play').emit('click');let tm=performance.now();tick(tm+=100);assert.ok(Number(find('out-t').value)>2);
+  exact('m',2.5);assert.equal(frames.size,0);nearNumber(find('out-t').value,0);assert.equal(find('play').textContent,'再生');
+  find('action-friction-uniform').emit('click');exact('t',2);nearNumber(metrics()['速度（右向き正）'],2);nearNumber(metrics()['変位（右向き正）'],4);
+  find('play').emit('click');tm=performance.now();tick(tm+=100);
+  find('action-friction-stop').emit('click');assert.equal(frames.size,0);nearNumber(find('out-t').value,0);
+  exact('t',5);nearNumber(metrics()['速度（右向き正）'],0);
+  exact('muK',.01);nearNumber(find('out-t').value,0);nearNumber(find('control-t').max,30);assert.equal(find('limit-t').textContent,'30 s');
+  tabs[0].emit('click');nearNumber(find('out-F').value,10);
+  tabs[3].emit('click');nearNumber(find('out-muK').value,.01);
+ }
  location.hash='#14';events.hashchange();
  assert.equal(cls(view,'home-lesson-card').length,0);
  assert.equal(nodes['lesson-picker'].value,'14');
