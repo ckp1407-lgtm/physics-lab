@@ -1,6 +1,6 @@
 import mechanics from './lessons/mechanics.js?v=0.8.0';
 import energy from './lessons/energy.js?v=0.13.0';
-import heat from './lessons/heat.js?v=0.18.0';
+import heat from './lessons/heat.js?v=0.19.0';
 import waves from './lessons/waves.js';
 import {Draw} from './draw.js?v=0.10.0';
 import {fmt,clamp} from './physics.js';
@@ -174,7 +174,7 @@ function refresh(){
   if(input&&c.options===undefined)input.setAttribute('aria-valuetext',fmt(values[c.id],3)+(c.unit?' '+c.unit:''));
  }
  // Only controls relevant to the selected simulation mode are shown.
- const visibility={28:{H:values.mode==='track',L:values.mode==='track',v:values.mode==='rough',mu:values.mode==='rough'},32:{Q:values.mode==='first',W:values.mode==='first',qin:values.mode==='engine',eff:values.mode==='engine'}}[current.id]||{};
+ const visibility={28:{H:values.mode==='track',L:values.mode==='track',v:values.mode==='rough',mu:values.mode==='rough'}}[current.id]||{};
  for(const [key,show] of Object.entries(visibility)){const child=$('control-'+key)?.closest('.control');if(child)child.hidden=!show}
  const play=$('play');
  if(play&&active.animation){const timing=active.controls.find(c=>c.id===active.animation.key);play.disabled=controlMax(timing)<=controlMin(timing);}
