@@ -1,6 +1,6 @@
 import mechanics from './lessons/mechanics.js?v=0.8.0';
 import energy from './lessons/energy.js?v=0.13.0';
-import heat from './lessons/heat.js?v=0.17.0';
+import heat from './lessons/heat.js?v=0.18.0';
 import waves from './lessons/waves.js';
 import {Draw} from './draw.js?v=0.10.0';
 import {fmt,clamp} from './physics.js';
@@ -188,6 +188,7 @@ function refresh(){
   }
  }
  refreshMeasurements();
+ refreshAnswerExercise();
  const results=active.readout(values),readouts=$('readouts');readouts.replaceChildren();
  const metricNode=r=>{const node=el('div','metric'),v=el('div','metric-value',r.value);if(r.unit)v.append(el('small','',r.unit));node.append(el('div','metric-label',r.label),v);return node};
  if(active.metricSections){
@@ -219,6 +220,22 @@ function refreshMeasurements(){
  reveal.disabled=!spec.canReveal(values);
  reveal.textContent=values.revealed?'計算結果を隠す':'計算結果を表示';
  reveal.setAttribute('aria-expanded',String(Boolean(values.revealed&&spec.canReveal(values))));
+}
+function refreshAnswerExercise(){
+ const spec=active.answerExercise,input=$('answer-input'),check=$('answer-check'),reveal=$('answer-reveal'),feedback=$('answer-feedback'),solution=$('answer-solution');
+ if(!spec||!input||!check||!reveal||!feedback||!solution)return;
+ const ready=spec.ready(values),shown=ready&&Boolean(values.revealed);
+ input.disabled=check.disabled=reveal.disabled=!ready;
+ if(document.activeElement!==input||!ready)input.value=values.guess??'';
+ feedback.textContent=ready?values.feedback??'':'';
+ reveal.textContent=shown?'解答・計算過程を隠す':'解答・計算過程を表示';
+ reveal.setAttribute('aria-expanded',String(shown));
+ solution.hidden=!shown;
+ const lines=shown?spec.solution(values):[],signature=JSON.stringify(lines);
+ if(solution.dataset.signature!==signature){
+  solution.replaceChildren(...lines.map((line,i)=>el('p',i===lines.length-1?'answer-final':'',line)));
+  solution.dataset.signature=signature;
+ }
 }
 function drawLiveMotion(){
  if(motionCanvas?.getBoundingClientRect().width>0)active.liveMotion.draw(new Draw(motionCanvas,active.liveMotion.height),values,motionState);
@@ -314,6 +331,21 @@ function renderLab(host,mode,states){
   const reveal=el('button','reset measurement-reveal','計算結果を表示');reveal.id='measurement-reveal';reveal.type='button';reveal.addEventListener('click',()=>{if(active.measurements.canReveal(values)){values.revealed=!values.revealed;refresh()}});section.append(reveal);card.append(section);
  }
  let read=el('div',active.metricSections?'grouped-readouts':'readouts');read.id='readouts';card.append(read);
+ if(active.answerExercise){
+  const spec=active.answerExercise,section=el('section','simulation-comparison answer-section');
+  section.append(el('h3','','答え合わせ'));
+  const label=el('label','answer-label',spec.label);label.htmlFor='answer-input';
+  const row=el('div','answer-row'),input=el('input','answer-input'),check=el('button','reset','答え合わせ');
+  input.id='answer-input';input.type='number';input.inputMode='decimal';input.step='any';input.min=0;input.placeholder='数値を入力';
+  input.addEventListener('input',()=>{values.guess=input.value;values.feedback='';$('answer-feedback').textContent=''});
+  check.id='answer-check';check.type='button';check.addEventListener('click',()=>{if(spec.ready(values)){values.feedback=spec.check(values);refresh()}});
+  row.append(input,check);section.append(label,row);
+  const feedback=el('p','answer-feedback');feedback.id='answer-feedback';feedback.setAttribute('aria-live','polite');section.append(feedback);
+  const reveal=el('button','reset measurement-reveal','解答・計算過程を表示');reveal.id='answer-reveal';reveal.type='button';reveal.setAttribute('aria-controls','answer-solution');
+  reveal.addEventListener('click',()=>{if(spec.ready(values)){values.revealed=!values.revealed;refresh()}});
+  const solution=el('div','answer-solution');solution.id='answer-solution';solution.hidden=true;
+  section.append(reveal,solution);card.append(section);
+ }
  if(active.comparison){
   const comparison=el('section','simulation-comparison'),table=el('table','comparison-table'),caption=el('caption','',active.comparison.caption||'目標到達時の比較'),head=el('thead'),tr=el('tr');
   for(const label of [active.comparison.firstColumn||'項目',...active.comparison.columns]){const th=el('th','',label);th.setAttribute('scope','col');tr.append(th)}

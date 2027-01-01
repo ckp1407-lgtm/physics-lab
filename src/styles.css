@@ -151,3 +151,18 @@ html.standalone-refresh,html.standalone-refresh body{overscroll-behavior-y:none}
 .measurement-point[aria-pressed=true]{background:#e9f2f6;border:2px solid #2479af;color:#135d84;font-weight:700}
 .measurement-reveal{margin-top:12px;width:100%}
 .measurement-reveal:disabled{opacity:.48;cursor:not-allowed}
+
+
+/* Lesson 31: solve the measured specific heat before revealing the solution. */
+.answer-section h3{font-size:16px;margin:0 0 10px}
+.answer-label{display:block;margin:0 0 6px;font-size:14px;color:var(--muted)}
+.answer-row{display:flex;align-items:center;gap:8px}
+.answer-input{flex:1;min-width:0;height:44px;padding:8px 10px;border:1px solid #bacfdd;border-radius:8px;background:#fff;color:#135d84;font-size:16px;font-variant-numeric:tabular-nums}
+.answer-row .reset{flex-shrink:0}
+.answer-input:disabled{background:#eef1f4;color:#8291a0;cursor:not-allowed}
+.answer-row button:disabled{opacity:.48;cursor:not-allowed}
+.answer-feedback{font-size:14px;margin:8px 0 0;color:var(--ink)}
+.answer-feedback:empty{display:none}
+.answer-solution{margin:12px 0 0;line-height:1.7;font-size:15px;overflow-wrap:anywhere}
+.answer-solution p{margin:6px 0}
+.answer-final{font-weight:650;color:#135d84}
