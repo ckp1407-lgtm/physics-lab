@@ -1,19 +1,15 @@
-import {equilibrium,fmt,clamp} from '../physics.js';
+import {equilibrium,fmt} from '../physics.js';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
 import {absoluteZero} from './absolute-zero.js?v=0.16.0';
+import {heating} from './heat-capacity.js?v=0.17.0';
 const materials=[['water','水 (4.2)'],['oil','油（例：2.0）'],['iron','鉄 (0.45)'],['aluminum','アルミニウム (0.90)']];
 const heat={water:4.2,oil:2,iron:.45,aluminum:.90};
 const mass=(id,label,v)=>s(id,label,50,500,10,v,'g');
 const T=(id,label,min,max,v)=>s(id,label,min,max,1,v,'℃');
-function thermometer(d,x,y,temp,min=0,max=100){d.rect(x-9,y,18,170,'#f7fafb',C.slate);let f=clamp((temp-min)/(max-min),0,1);d.rect(x-4,y+170-170*f,8,170*f,'#d76d48',null);d.circle(x,y+176,14,'#d76d48',C.slate);d.text(x,y+210,fmt(temp)+' ℃',C.ink,17,'center');}
 export default group('熱',[
 absoluteZero,
-sim(30,'熱容量と比熱','物質の種類・質量・与える熱量を変えて温度変化を比較しよう。',['Q = mcΔT','C = mc'],
- [o('type','物質',materials),mass('m','質量 m',100),s('Q','与える熱量 Q',0,3000,100,1000,'J'),T('t','初めの温度',10,30,20)],
- (d,p)=>{let c=heat[p.type],dt=p.Q/(p.m*c);let g=d.graph({xmax:3000,ymin:0,ymax:Math.max(20,Math.ceil(3000/(p.m*c)/20)*20),xlabel:'熱量 Q [J]',ylabel:'温度上昇 ΔT [K]',yticks:4,xticks:3});g.series(x=>x/(p.m*c),C.blue);g.series(x=>x/(p.m*4.2),C.green,[5,4]);d.circle(g.X(p.Q),g.Y(dt),6,C.orange);},
- p=>{let c=heat[p.type],dt=p.Q/(p.m*c);return[m('比熱',c,'J/(g·K)'),m('熱容量',p.m*c,'J/K'),m('温度上昇',dt,'K'),m('加熱後の温度',p.t+dt,'℃')]},
- ['質量が等しい水と金属に同じ熱量を与えたとき、温度上昇はどちらが大きい？','比熱を一定とし、状態変化が起きない場合のモデル。'],[L('選んだ物質',C.blue),L('同じ質量の水',C.green),L('設定した熱量',C.orange)]),
+heating,
 sim(31,'熱量の保存','温度の異なる2物体を接触させ、熱平衡の温度を調べよう。',['m₁c₁(t₁−t) = m₂c₂(t−t₂)'],
  [mass('m1','高温側の質量',200),o('type1','高温側の物質',materials),T('t1','高温側の初期温度',40,90,80),mass('m2','低温側の質量',100),o('type2','低温側の物質',materials),T('t2','低温側の初期温度',0,35,20)],
  (d,p)=>{let tf=equilibrium(p.m1,heat[p.type1],p.t1,p.m2,heat[p.type2],p.t2),g=d.graph({xmax:5,ymin:0,ymax:100,xlabel:'熱交換の進行（模式）',ylabel:'温度 [℃]',xticks:5,yticks:5});g.series(x=>tf+(p.t1-tf)*Math.exp(-x*1.25),C.orange);g.series(x=>tf+(p.t2-tf)*Math.exp(-x*1.25),C.blue);d.line(g.left,g.Y(tf),g.right,g.Y(tf),C.green,2,[5,4]);d.text(g.right-10,g.Y(tf)-14,'平衡 '+fmt(tf)+'℃',C.green,18,'right');},

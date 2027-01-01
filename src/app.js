@@ -1,6 +1,6 @@
 import mechanics from './lessons/mechanics.js?v=0.8.0';
 import energy from './lessons/energy.js?v=0.13.0';
-import heat from './lessons/heat.js?v=0.16.0';
+import heat from './lessons/heat.js?v=0.17.0';
 import waves from './lessons/waves.js';
 import {Draw} from './draw.js?v=0.10.0';
 import {fmt,clamp} from './physics.js';
@@ -78,6 +78,7 @@ function renderHome(view){
  }
  field.addEventListener('input',()=>{homeQuery=field.value;paint()});paint();
 }
+function controlMin(c){return c.minFor?c.minFor(values):c.min;}
 function controlMax(c){
  return c.maxFor?c.maxFor(values):active.animation?.key===c.id&&active.animation.maxFor?active.animation.maxFor(values):c.max;
 }
@@ -87,7 +88,8 @@ function applyControl(c,value){
  const animation=active.animation;
  if(playing&&(animation?.key===c.id||animation?.restartOnParameterChange))stop();
  values[c.id]=value;
- if(animation?.restartOnParameterChange&&animation.key!==c.id)values[animation.key]=active.controls.find(x=>x.id===animation.key).min;
+ if(animation?.restartOnParameterChange&&animation.key!==c.id)values[animation.key]=controlMin(active.controls.find(x=>x.id===animation.key));
+ active.onParameterChange?.(values,c.id);
  refresh();
 }
 function control(c){
@@ -97,10 +99,10 @@ function control(c){
  if(c.options){for(const [v,l] of c.options){let opt=el('option','',l);opt.value=v;field.append(opt)}}
  else{
   const entry=el('div','number-entry'),number=el('input','number-field');
-  number.id='out-'+c.id;number.type='number';number.inputMode=c.min<0?'text':'decimal';number.step='any';number.min=c.min;number.max=controlMax(c);
+  number.id='out-'+c.id;number.type='number';number.inputMode=c.min<0?'text':'decimal';number.step='any';number.min=controlMin(c);number.max=controlMax(c);
   number.setAttribute('aria-label',c.label+'（数値入力）');number.value=String(values[c.id]);
   entry.append(number);if(c.unit)entry.append(el('span','number-unit',c.unit));line.append(entry);
-  field.type='range';field.min=c.min;field.max=controlMax(c);
+  field.type='range';field.min=controlMin(c);field.max=controlMax(c);
   // Any is necessary for faithfully positioning the thumb at a typed off-grid value.
   // The input handler retains the original step increments for gestures.
   field.step='any';field.setAttribute('aria-label',c.label+'（スライダー）');
@@ -108,7 +110,7 @@ function control(c){
   const commit=(final=false)=>{
    if(c.disabledWhen?.(values))return;
    if(final&&!dirty){number.value=String(values[c.id]);number.removeAttribute('aria-invalid');return}
-   const max=controlMax(c),n=normalizeNumber(number.value,c.min,max);
+   const max=controlMax(c),n=normalizeNumber(number.value,controlMin(c),max);
    const valid=n!==null&&Number(number.value)===n;
    if(!final&&!valid){number.setAttribute('aria-invalid','true');return}
    number.removeAttribute('aria-invalid');
@@ -121,17 +123,17 @@ function control(c){
   number.addEventListener('blur',()=>commit(true));
   number.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit(true);number.blur()}});
   field.addEventListener('keydown',e=>{
-   const next=keyboardValue(values[c.id],c,controlMax(c),e.key);
+   const next=keyboardValue(values[c.id],{...c,min:controlMin(c)},controlMax(c),e.key);
    if(next===null||c.disabledWhen?.(values))return;
    e.preventDefault();applyControl(c,next);
   });
  }
  field.value=values[c.id];field.addEventListener('input',()=>{
   if(c.options)applyControl(c,field.value);
-  else {applyControl(c,sliderValue(field.value,c,controlMax(c)));refresh()}
+  else {applyControl(c,sliderValue(field.value,{...c,min:controlMin(c)},controlMax(c)));refresh()}
  });
  w.append(line,field);if(!c.options){
-  let limits=el('div','limit');const upper=el('span','',fmt(controlMax(c),3)+(c.unit?' '+c.unit:''));upper.id='limit-'+c.id;limits.append(el('span','',fmt(c.min,3)),upper);w.append(limits);
+  let limits=el('div','limit');const upper=el('span','',fmt(controlMax(c),3)+(c.unit?' '+c.unit:''));upper.id='limit-'+c.id;const lower=el('span','',fmt(controlMin(c),3));lower.id='min-'+c.id;limits.append(lower,upper);w.append(limits);
   if(c.presets){
    const group=el('div','parameter-presets');group.setAttribute('role','group');group.setAttribute('aria-label',c.label+'のクイック設定');
    for(const value of c.presets){const b=el('button','parameter-preset',fmt(value,2)+(c.unit?' '+c.unit:''));b.type='button';b.dataset.preset=String(value);b.setAttribute('aria-pressed',String(value===values[c.id]));b.addEventListener('click',()=>applyControl(c,value));group.append(b)}
@@ -142,21 +144,25 @@ function control(c){
 }
 function refresh(){
  if(!current||!canvas)return;
+ active.normalize?.(values);
  for(const c of active.controls){
   const input=$('control-'+c.id),out=$('out-'+c.id);
   if(input){
    input.disabled=Boolean(c.disabledWhen?.(values));
-   input.closest?.('.control')?.classList.toggle('is-disabled',input.disabled);
+   const wrapper=input.closest?.('.control');wrapper?.classList.toggle('is-disabled',input.disabled);
+   if(wrapper&&c.hiddenWhen)wrapper.hidden=Boolean(c.hiddenWhen(values));
   }
   if(input&&!c.options){
-   const max=controlMax(c);
+   const min=controlMin(c),max=controlMax(c);
+   if(String(input.min)!==String(min))input.min=min;
    if(String(input.max)!==String(max))input.max=max;
-   values[c.id]=clamp(values[c.id],c.min,max);
+   values[c.id]=clamp(values[c.id],min,max);
+   const lower=$('min-'+c.id);if(lower)lower.textContent=fmt(min,3);
    const limit=$('limit-'+c.id);if(limit)limit.textContent=fmt(max,3)+(c.unit?' '+c.unit:'');
   }
   if(input&&String(input.value)!==String(values[c.id]))input.value=values[c.id];
   if(out){
-   out.disabled=Boolean(c.disabledWhen?.(values));out.min=c.min;out.max=controlMax(c);
+   out.disabled=Boolean(c.disabledWhen?.(values));out.min=controlMin(c);out.max=controlMax(c);
    if(document.activeElement!==out||out.disabled){
     out.value=String(playing&&active.animation?.key===c.id?Number(values[c.id].toFixed(3)):values[c.id]);out.removeAttribute('aria-invalid');
    }
@@ -171,7 +177,7 @@ function refresh(){
  const visibility={28:{H:values.mode==='track',L:values.mode==='track',v:values.mode==='rough',mu:values.mode==='rough'},32:{Q:values.mode==='first',W:values.mode==='first',qin:values.mode==='engine',eff:values.mode==='engine'}}[current.id]||{};
  for(const [key,show] of Object.entries(visibility)){const child=$('control-'+key)?.closest('.control');if(child)child.hidden=!show}
  const play=$('play');
- if(play&&active.animation){const timing=active.controls.find(c=>c.id===active.animation.key);play.disabled=controlMax(timing)<=timing.min;}
+ if(play&&active.animation){const timing=active.controls.find(c=>c.id===active.animation.key);play.disabled=controlMax(timing)<=controlMin(timing);}
  const compare=$('comparison-rows');
  if(compare&&active.comparison){
   const rows=active.comparison.rows(values),signature=JSON.stringify(rows);
@@ -181,6 +187,7 @@ function refresh(){
    compare.dataset.signature=signature;
   }
  }
+ refreshMeasurements();
  const results=active.readout(values),readouts=$('readouts');readouts.replaceChildren();
  const metricNode=r=>{const node=el('div','metric'),v=el('div','metric-value',r.value);if(r.unit)v.append(el('small','',r.unit));node.append(el('div','metric-label',r.label),v);return node};
  if(active.metricSections){
@@ -196,6 +203,23 @@ function refresh(){
  if(canvas.getBoundingClientRect().width>0)active.draw(new Draw(canvas,active.canvasHeight||400),values);
  if(motionCanvas){motionCanvas.setAttribute('aria-label',active.liveMotion.caption+'。'+results.map(r=>r.label+'：'+r.value+' '+r.unit).join('、'));drawLiveMotion()}
 }
+function refreshMeasurements(){
+ const spec=active.measurements,body=$('measurement-rows'),reveal=$('measurement-reveal');
+ if(!spec||!body||!reveal)return;
+ const rows=spec.rows(values),picked=spec.selected(values),signature=JSON.stringify([rows,picked]);
+ if(body.dataset.signature!==signature){
+  body.replaceChildren();
+  rows.forEach(([label,q,t],i)=>{
+   const tr=el('tr'),td=el('td'),b=el('button','measurement-point',label);
+   b.type='button';b.setAttribute('aria-pressed',String(picked.includes(i)));
+   b.addEventListener('click',()=>{spec.select(values,i);refresh()});td.append(b);tr.append(td,el('td','',q),el('td','',t));body.append(tr);
+  });
+  body.dataset.signature=signature;
+ }
+ reveal.disabled=!spec.canReveal(values);
+ reveal.textContent=values.revealed?'計算結果を隠す':'計算結果を表示';
+ reveal.setAttribute('aria-expanded',String(Boolean(values.revealed&&spec.canReveal(values))));
+}
 function drawLiveMotion(){
  if(motionCanvas?.getBoundingClientRect().width>0)active.liveMotion.draw(new Draw(motionCanvas,active.liveMotion.height),values,motionState);
 }
@@ -209,13 +233,14 @@ function toggle(){
   frame=requestAnimationFrame(tick);return;
  }
  const animation=active.animation,key=animation.key,ctrl=active.controls.find(c=>c.id===key);
- if(controlMax(ctrl)<=ctrl.min)return;
- if(animation.restartAtEnd&&values[key]>=controlMax(ctrl)){values[key]=ctrl.min;refresh()}
+ if(controlMax(ctrl)<=controlMin(ctrl))return;
+ if(animation.restartAtEnd&&values[key]>=controlMax(ctrl)){values[key]=controlMin(ctrl);refresh()}
  playing=true;last=performance.now();$('play').textContent='一時停止';$('play').setAttribute('aria-pressed','true');
- let shown=0;
+ let shown=0,position=values[key];
  const tick=now=>{if(!playing)return;const dt=Math.min(.12,Math.max(0,(now-last)/1000));last=now;
- const max=controlMax(ctrl);values[key]+=dt*(animation.rateFor?animation.rateFor(values):animation.rate);
- if(values[key]>=max){if(animation.loop)values[key]=ctrl.min;else{values[key]=max;stop();refresh();return}}
+ const max=controlMax(ctrl);position+=dt*(animation.rateFor?animation.rateFor(values):animation.rate);
+ if(position>=max){if(animation.loop){position=controlMin(ctrl);values[key]=position}else{values[key]=max;stop();refresh();return}}
+ else values[key]=animation.discrete?Math.floor(position+1e-9):position;
  if(now-shown>32){refresh();shown=now}frame=requestAnimationFrame(tick)};
  frame=requestAnimationFrame(tick);
 }
@@ -253,7 +278,7 @@ function render(){
 function renderLab(host,mode,states){
  stop();observer?.disconnect();observer=null;canvas=null;controlsEl=null;motionCanvas=null;motionState=null;
  host.replaceChildren();active=mode;
- values=states.get(active)||initialValues(active);states.set(active,values);
+ values=states.get(active)||initialValues(active);active.normalize?.(values);states.set(active,values);
  const formula=el('div','formula-strip');for(const f of active.formula)formula.append(el('span','',f));host.append(formula);
  const card=el('section','lab-panel'),head=el('div','lab-header'),h=el('div');h.append(el('h2','',active===current?'シミュレーション':active.title),el('p','',active===current?'スライダーまたは数値入力で調整':active.subtitle));let reset=el('button','reset','初期値に戻す');reset.type='button';reset.addEventListener('click',()=>{stop();values=initialValues(active);states.set(active,values);if(active.liveMotion)motionState=active.liveMotion.create();refresh()});head.append(h,reset);card.append(head);
  const body=el('div','lab-body'),viz=el('div','viz');
@@ -272,14 +297,23 @@ function renderLab(host,mode,states){
  canvas=el('canvas');if(active.canvasHeight){canvas.style.aspectRatio='600 / '+active.canvasHeight;canvas.style.minHeight='0';canvas.style.maxHeight='none';}canvas.setAttribute('role','img');viz.append(canvas);
  const legend=el('div','legend');for(const item of active.legend){let t=el('span'),dot=el('span','dot');dot.style.background=item.color;t.append(dot,document.createTextNode(item.name));legend.append(t)}viz.append(legend);body.append(viz);
  controlsEl=el('div','controls');controlsEl.append(el('h3','','パラメータ'));
- if(active.animation){const row=el('div','play-row'),play=el('button','','再生'),rewind=el('button','','最初から');play.id='play';play.setAttribute('aria-pressed','false');play.addEventListener('click',toggle);rewind.addEventListener('click',()=>{stop();values[active.animation.key]=active.controls.find(c=>c.id===active.animation.key).min;refresh()});row.append(play,rewind);
+ if(active.animation){const row=el('div','play-row'),play=el('button','','再生'),rewind=el('button','',active.animation.rewindLabel||'最初から');play.id='play';play.setAttribute('aria-pressed','false');play.addEventListener('click',toggle);rewind.addEventListener('click',()=>{stop();values[active.animation.key]=controlMin(active.controls.find(c=>c.id===active.animation.key));refresh()});row.append(play,rewind);
   if(active.animation.nearCanvas){const timing=el('div','animation-timing');timing.append(row,control(active.controls.find(c=>c.id===active.animation.key)));viz.append(timing)}
   else controlsEl.append(row)
  }
  for(const c of active.controls)if(!(active.animation?.nearCanvas&&active.animation.key===c.id)&&!active.liveMotion?.controls.includes(c.id))controlsEl.append(control(c));
  if(!active.liveMotion||active.controls.some(c=>!active.liveMotion.controls.includes(c.id)))body.append(controlsEl);
  else body.classList.toggle('motion-only',true);
- card.append(body);let read=el('div',active.metricSections?'grouped-readouts':'readouts');read.id='readouts';card.append(read);
+ card.append(body);
+ if(active.measurements){
+  const section=el('section','simulation-comparison measurement-section'),title=el('h3','','測定結果');
+  section.append(title,el('p','measurement-hint','測定点を2つ選ぶと、熱量と温度の差を確認できます。'));
+  const table=el('table','comparison-table measurement-table'),thead=el('thead'),tr=el('tr');
+  for(const label of ['測定点','熱量 Q [J]','温度 [℃]']){const th=el('th','',label);th.setAttribute('scope','col');tr.append(th)}
+  thead.append(tr);const rows=el('tbody');rows.id='measurement-rows';table.append(thead,rows);section.append(table);
+  const reveal=el('button','reset measurement-reveal','計算結果を表示');reveal.id='measurement-reveal';reveal.type='button';reveal.addEventListener('click',()=>{if(active.measurements.canReveal(values)){values.revealed=!values.revealed;refresh()}});section.append(reveal);card.append(section);
+ }
+ let read=el('div',active.metricSections?'grouped-readouts':'readouts');read.id='readouts';card.append(read);
  if(active.comparison){
   const comparison=el('section','simulation-comparison'),table=el('table','comparison-table'),caption=el('caption','',active.comparison.caption||'目標到達時の比較'),head=el('thead'),tr=el('tr');
   for(const label of [active.comparison.firstColumn||'項目',...active.comparison.columns]){const th=el('th','',label);th.setAttribute('scope','col');tr.append(th)}

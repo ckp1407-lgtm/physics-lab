@@ -141,3 +141,13 @@ html.standalone-refresh,html.standalone-refresh body{overscroll-behavior-y:none}
 .parameter-preset[aria-pressed=true]{background:#1d608e;border-color:#1d608e;color:white}
 .parameter-preset:disabled{cursor:not-allowed}
 @media(max-width:360px){.number-entry{gap:4px;max-width:62%}.control .number-field{width:84px;padding:6px}.number-unit{font-size:12px}}
+
+/* Lesson 30: selectable measurement points, using the existing native controls. */
+.control[hidden]{display:none!important}
+.measurement-section h3{font-size:16px;margin:0 0 6px}
+.measurement-hint{font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.6}
+.measurement-table tbody tr:last-child>*{color:var(--ink);font-weight:400}
+.measurement-point{min-height:44px;min-width:44px;padding:6px 12px;border:1px solid #c8d8e3;border-radius:8px;background:#fff;color:#375c76;font-variant-numeric:tabular-nums}
+.measurement-point[aria-pressed=true]{background:#e9f2f6;border:2px solid #2479af;color:#135d84;font-weight:700}
+.measurement-reveal{margin-top:12px;width:100%}
+.measurement-reveal:disabled{opacity:.48;cursor:not-allowed}
