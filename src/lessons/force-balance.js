@@ -116,7 +116,8 @@ stacked.canvasHeight=925;
 export function fourForceBalance(p){
  const {f1,f2}=p,f3=p.mode==='auto'?f1:p.f3,f4=p.mode==='auto'?f2:p.f4;
  const fx=clean(f1-f3),fy=clean(f2-f4),net=clean(Math.hypot(fx,fy));
- return {f1,f2,f3,f4,fx,fy,net,r12:Math.hypot(f1,f2),r34:Math.hypot(f3,f4),balanced:net===0};
+ const angle=net===0?null:(Math.atan2(fy,fx)*180/Math.PI+360)%360;
+ return {f1,f2,f3,f4,fx,fy,net,angle,r12:Math.hypot(f1,f2),r34:Math.hypot(f3,f4),balanced:net===0};
 }
 const autoDisabled=p=>p.mode==='auto';
 const four=sim(14,'力の合成とつり合い','右・上・左・下の4力を調節し、水平方向と鉛直方向のつり合いを確かめよう。',['Fₓ = F₁ − F₃','Fᵧ = F₂ − F₄','F = √(Fₓ² + Fᵧ²)'],
@@ -155,8 +156,8 @@ const four=sim(14,'力の合成とつり合い','右・上・左・下の4力を
   d.text(566,402,'合力 '+fmt(q.net,3)+' N',C.green,21,'right');
  },
  p=>{const q=fourForceBalance(p);return[m('F₁＋F₂の大きさ',q.r12,'N',3),m('F₃＋F₄の大きさ',q.r34,'N',3),
-  m('水平成分（右向き正）',q.fx,'N',3),m('鉛直成分（上向き正）',q.fy,'N',3),m('全体の合力',q.net,'N',3),m('状態',q.balanced?'つり合っている':'つり合っていない')]},
- ['4力は同じ作用点に働く。F₁は右、F₂は上、F₃は左、F₄は下を向き、角度は固定する。','まず右向きと上向きの力、次に左向きと下向きの力を合成する。2組の合力が等しい大きさで反対向きになれば、4力はつり合う。','水平方向の合力 Fₓ＝F₁−F₃ と鉛直方向の合力 Fᵧ＝F₂−F₄ が両方0になるように調整しよう。','自動モードではF₃＝F₁、F₄＝F₂となる。手動モードに戻すと、自動で求めた値をそのまま調整できる。','矢印は全て固定縮尺。図中の10 Nの矢印と比較しよう。0 Nの力は方向を持たない。'],[L('F₁（右）',C.blue),L('F₂（上）',C.orange),L('F₃・F₄（左・下）',C.purple),L('F₁＋F₂（破線）',C.blue),L('F₃＋F₄（破線）',C.purple),L('全体の合力（破線）',C.green)]);
+  m('水平成分（右向き正）',q.fx,'N',3),m('鉛直成分（上向き正）',q.fy,'N',3),m('全体の合力',q.net,'N',3),m('全体の合力の角度',q.angle===null?'向きなし':q.angle,q.angle===null?'':'°',2),m('状態',q.balanced?'つり合っている':'つり合っていない')]},
+ ['4力は同じ作用点に働く。F₁は右、F₂は上、F₃は左、F₄は下を向き、角度は固定する。','まず右向きと上向きの力、次に左向きと下向きの力を合成する。2組の合力が等しい大きさで反対向きになれば、4力はつり合う。','水平方向の合力 Fₓ＝F₁−F₃ と鉛直方向の合力 Fᵧ＝F₂−F₄ が両方0になるように調整しよう。','自動モードではF₃＝F₁、F₄＝F₂となる。手動モードに戻すと、自動で求めた値をそのまま調整できる。','矢印は全て固定縮尺。図中の10 Nの矢印と比較しよう。全体の合力の角度は右向きを0°、反時計回りを正として0°以上360°未満で表す。合力が0 Nなら向きは定まらない。'],[L('F₁（右）',C.blue),L('F₂（上）',C.orange),L('F₃・F₄（左・下）',C.purple),L('F₁＋F₂（破線）',C.blue),L('F₃＋F₄（破線）',C.purple),L('全体の合力（破線）',C.green)]);
 four.simulationLabel='④ 力の合成とつり合い';
 four.canvasHeight=430;
 four.normalize=p=>{if(p.mode==='auto'){p.f3=p.f1;p.f4=p.f2;}};

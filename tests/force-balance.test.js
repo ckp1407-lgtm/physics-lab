@@ -48,6 +48,12 @@ test('第14講④：4力の合成とつり合い、手動・自動・固定縮�
   const vals={f1,f2,f3,f4,mode:'manual'},z=fourForceBalance(vals);
   near(z.fx,f1-f3);near(z.fy,f2-f4);near(z.net,Math.hypot(f1-f3,f2-f4));assert.equal(z.balanced,f1===f3&&f2===f4);
   near(z.r12,Math.hypot(f1,f2));near(z.r34,Math.hypot(f3,f4));
+  if(z.balanced)assert.equal(z.angle,null);
+  else{
+   assert.ok(z.angle>=0&&z.angle<360);
+   near(z.net*Math.cos(z.angle*Math.PI/180),z.fx);
+   near(z.net*Math.sin(z.angle*Math.PI/180),z.fy);
+  }
   const actual=[],lines=[],d={arrow:(...args)=>actual.push(args),line:(...args)=>lines.push(args),text(){},circle(){}};
   mode.draw(d,vals);
   const [right,up,left,down,scale]=actual;
@@ -60,6 +66,21 @@ test('第14講④：4力の合成とつり合い、手動・自動・固定縮�
    assert.ok(lines.some(l=>l[6]?.length&&sum.every((v,i)=>Math.abs(v-l[i])<1e-8)));
   const auto={...vals,mode:'auto'};near(fourForceBalance(auto).net,0);mode.normalize(auto);
   assert.equal(auto.f3,f1);assert.equal(auto.f4,f2);near(fourForceBalance({...auto,mode:'manual'}).net,0);
+ }
+});
+test('第14講④：合力の角度は0°以上360°未満、合力0 Nなら向きなし',()=>{
+ const mode=lesson.variants[2];
+ const samples=[[1,0,0],[1,1,45],[0,1,90],[-1,1,135],[-1,0,180],[-1,-1,225],[0,-1,270],[1,-1,315],[3,4,53.13010235415598],[0,0,null]];
+ for(const [x,y,angle] of samples){
+  const p={f1:Math.max(0,x),f2:Math.max(0,y),f3:Math.max(0,-x),f4:Math.max(0,-y),mode:'manual'};
+  const actual=fourForceBalance(p).angle;
+  const readout=mode.readout(p).find(m=>m.label==='全体の合力の角度');
+  if(angle===null){
+   assert.equal(actual,null);assert.equal(readout.value,'向きなし');assert.equal(readout.unit,'');
+  }else{
+   near(actual,angle);near(Number(readout.value),Number(angle.toFixed(2)));assert.equal(readout.unit,'°');
+  }
+  assert.equal(fourForceBalance({...p,mode:'auto'}).angle,null);
  }
 });
 test('第14講③：全2700整数荷重・着目条件で同じ矢印縮尺・作用点を維持する',()=>{

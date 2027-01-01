@@ -1,4 +1,4 @@
-import forceBalanceLesson from './force-balance.js?v=0.21.2';
+import forceBalanceLesson from './force-balance.js?v=0.21.3';
 import floatingSimulation from './floating.js?v=0.4.0';
 import {G,rad,clamp,vector,add,magnitude,spring,friction,buoyancy,fmt} from '../physics.js';
 import {horizontalAt,coupledAt,inclineAt,motionBounds,MOTION_DURATION} from '../surface-motion.js?v=0.8.0';
