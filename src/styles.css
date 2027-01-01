@@ -3,3 +3,67 @@
 @media(max-width:950px){.shell{grid-template-columns:225px minmax(0,1fr)}.main{padding:26px 22px 0}.lab-body{grid-template-columns:1fr}.viz{border-right:0;border-bottom:1px solid var(--border)}.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}.controls h3,.play-row{grid-column:1/-1;margin:0}.control{margin:0 0 6px}}
 @media(max-width:650px){.topbar{position:relative}.top-inner{height:60px;padding:0 16px}.shell{display:block}.sidebar{display:none}.main{padding:17px 13px 0}.mobile-nav{display:block;margin-bottom:21px}.mobile-nav label{display:block;margin:0 0 5px;font-size:13px;color:var(--muted)}.mobile-nav select{border-radius:11px}.lesson-head{margin-bottom:16px}.lesson-head h1{font-size:27px}.lesson-head p{font-size:14px}.formula-strip{padding:9px 12px;margin-bottom:14px;gap:8px}.formula-strip span{font-size:17px}.lab-header{padding:14px 14px;align-items:flex-start}.lab-header h2{font-size:16px}.viz{padding:11px 7px 5px}canvas{min-height:225px;aspect-ratio:1.36}.legend{font-size:12px;padding-left:8px}.controls{padding:15px 14px;display:grid;grid-template-columns:1fr;gap:8px}.control{margin:0 0 8px}.control input[type=range]{height:44px}.control-line{font-size:15px;margin-bottom:0}.limit{font-size:12px;margin-top:-3px}.play-row{grid-column:auto}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:12px 14px;border-bottom:1px solid var(--border)}.metric-value{font-size:20px}.study{margin-top:17px;padding:17px 16px}.study p,.study ol{font-size:14px}.nav-bottom{margin-top:17px}footer{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));font-size:11px}.version{font-size:12px}.brand{font-size:18px}.brand-mark{width:35px;height:35px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Lesson catalog and persistent home navigation */
+.header-actions{display:flex;align-items:center;gap:12px}
+.home-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 12px;border:1px solid #ffffff38;border-radius:10px;font-size:14px;font-weight:650;color:#f5fbff;white-space:nowrap}
+.home-link span{font-size:22px;line-height:1}
+.home-link:hover,.home-link[aria-current="page"]{background:#ffffff14;border-color:#ffffff55}
+.sidebar-home{margin-bottom:6px;font-weight:650;border:1px solid var(--border)}
+.is-home .mobile-nav{display:none}
+.home-head{padding:8px 0 22px}
+.home-range{margin:0 0 9px;color:#356a83;font-size:13px;font-weight:650;letter-spacing:.025em}
+.home-head h1{margin:0 0 9px;font-size:clamp(27px,3.6vw,38px);line-height:1.27;font-weight:760;letter-spacing:-.035em}
+.home-description{margin:0;color:var(--muted);font-size:15px;max-width:44em}
+.recent-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#e5f2f5;border:1px solid #bcd8e2;padding:17px 20px;border-radius:15px;margin:0 0 27px;min-height:72px}
+.recent-card small{display:block;color:#3d6d80;font-size:12px;font-weight:600}
+.recent-title{display:block;font-size:16px;font-weight:700;color:#1b475e;margin-top:3px}
+.recent-action{color:#1f6584;font-size:13px;font-weight:650;flex:none}
+.recent-card:hover{background:#dbeef3}
+.home-tools{display:grid;gap:9px;margin-bottom:5px}
+.home-tools h2{font-size:22px;margin-bottom:4px}
+.home-search-label{font-size:13px;color:var(--muted)}
+.home-search{width:100%;min-width:0;min-height:48px;border:1px solid #cad7e0;background:#fff;color:var(--ink);border-radius:12px;padding:10px 14px;font-size:16px}
+.home-filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.home-filter{background:white;border:1px solid var(--border);color:#4b6072;border-radius:9px;padding:8px 13px;min-height:44px;font-size:13px;font-weight:650;white-space:nowrap}
+.home-filter:hover{background:#e9f2f6}
+.home-filter[aria-pressed="true"]{background:var(--nav);border-color:var(--nav);color:#fff}
+.home-summary{margin:10px 0 14px;font-size:12px;color:var(--muted)}
+.home-catalog{display:grid;gap:25px}
+.home-group{--group-color:#2875a7;--group-bg:#e8f1f8;min-width:0}
+.home-group.energy{--group-color:#177f72;--group-bg:#e5f3ef}
+.home-group.heat{--group-color:#a95919;--group-bg:#fff0df}
+.home-group.waves{--group-color:#7153a0;--group-bg:#f0ebf8}
+.home-group-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:19px;color:var(--ink);font-weight:720}
+.home-group-title::before{content:"";display:block;align-self:center;width:4px;height:19px;border-radius:3px;background:var(--group-color)}
+.home-group-range{margin-left:auto;font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap}
+.home-lesson-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.home-lesson-card{display:flex;align-items:center;gap:11px;padding:11px 13px;min-height:78px;min-width:0;border:1px solid var(--border);border-radius:12px;background:#fff;transition:border-color .15s,background .15s}
+.home-lesson-card:hover{border-color:var(--group-color);background:#fdfefe}
+.home-lesson-number{display:flex;align-items:baseline;justify-content:center;gap:1px;flex:none;width:66px;padding:7px 2px;color:var(--group-color);background:var(--group-bg);border-radius:9px;font-size:21px;font-weight:740;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.home-lesson-number small{font-size:10px;font-weight:600;letter-spacing:0}
+.home-lesson-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.home-lesson-title{font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.home-lesson-formula{font:13px/1.5 Georgia,"Times New Roman",serif;color:var(--muted);overflow-wrap:anywhere}
+.home-lesson-chevron{font-size:25px;line-height:1;color:var(--group-color);flex:none}
+.home-empty{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center}
+.home-empty p{margin-top:0;color:var(--muted)}
+.return-home{display:block;text-align:center;min-height:46px;padding:10px 12px;margin:0 0 14px;background:#fff;border:1px solid var(--border);border-radius:10px;color:#34536a;font-size:14px;font-weight:650}
+.return-home:hover{background:#e9f2f6}
+@media(max-width:950px){.home-lesson-grid{grid-template-columns:1fr}}
+@media(max-width:650px){
+ .topbar{position:sticky;top:0}
+ .home-head{padding:9px 3px 20px}
+ .home-head h1{font-size:28px;line-height:1.28}
+ .home-description{font-size:14px}
+ .home-link{font-size:13px;padding:6px 10px}
+ .recent-card{padding:13px 14px;margin-bottom:23px}
+ .recent-title{font-size:14px}
+ .recent-action{font-size:12px}
+ .home-tools h2{font-size:20px}
+ .home-filter{padding:7px 11px}
+ .home-lesson-card{min-height:72px;padding:10px 12px;gap:11px}
+ .home-lesson-number{font-size:20px;width:63px}
+ .home-group-title{font-size:18px}
+ .home-catalog{gap:22px}
+}

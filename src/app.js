@@ -4,24 +4,77 @@ import heat from './lessons/heat.js';
 import waves from './lessons/waves.js';
 import {Draw} from './draw.js';
 import {fmt,clamp} from './physics.js';
+import {lessonIdFromHash,filterLessons,groupLessons} from './navigation.js';
 const lessons=[...mechanics,...energy,...heat,...waves];
 const $=id=>document.getElementById(id);
 let current,values,playing=false,frame=0,last=0,canvas=null,controlsEl=null,observer=null;
 const initialValues=lesson=>Object.fromEntries(lesson.controls.map(c=>[c.id,c.value]));
-function lessonId(){const n=Number(location.hash.replace(/^#(?:lesson-)?/,''));return lessons.some(l=>l.id===n)?n:13;}
+function lessonId(){return lessonIdFromHash(location.hash,lessons);}
+let homeGroup='',homeQuery='';
+const groupColors={'力と運動':'mechanics','仕事とエネルギー':'energy','熱':'heat','波':'waves'};
 function el(tag,cl,text){const n=document.createElement(tag);if(cl)n.className=cl;if(text!==undefined)n.textContent=text;return n;}
 function renderNav(){
- const nav=$('lesson-nav'),q=$('search').value.trim().toLowerCase();nav.replaceChildren();let groups={};
- for(const l of lessons)if(!q||`${l.id} 第${l.id}講 ${l.title} ${l.group}`.toLowerCase().includes(q))(groups[l.group]??=[]).push(l);
- for(const [group,ls] of Object.entries(groups)){
+ const nav=$('lesson-nav'),q=$('search').value;nav.replaceChildren();
+ const home=el('a','nav-link sidebar-home','ホーム / 講一覧');home.href='#home';if(!current)home.setAttribute('aria-current','page');nav.append(home);
+ const groups=groupLessons(filterLessons(lessons,'',q));
+ for(const [group,ls] of groups){
   nav.append(el('div','group-heading',group));
   for(const l of ls){let a=el('a','nav-link');a.href='#'+l.id;a.append(el('span','num',l.id),el('span','',l.title));if(current?.id===l.id)a.setAttribute('aria-current','page');nav.append(a)}
  }
- if(!Object.keys(groups).length)nav.append(el('div','no-result','該当する講がありません。'));
+ if(!groups.size)nav.append(el('div','no-result','該当する講がありません。'));
 }
 function picker(){
- const p=$('lesson-picker');for(const g of [...new Set(lessons.map(l=>l.group))]){let og=el('optgroup');og.label=g;for(const l of lessons.filter(l=>l.group===g)){let opt=el('option','',`第${l.id}講　${l.title}`);opt.value=l.id;og.append(opt)}p.append(og)}
+ const p=$('lesson-picker'),home=el('option','','ホーム / 講一覧');home.value='home';p.append(home);
+ for(const [g,ls] of groupLessons(lessons)){let og=el('optgroup');og.label=g;for(const l of ls){let opt=el('option','',`第${l.id}講　${l.title}`);opt.value=l.id;og.append(opt)}p.append(og)}
  p.addEventListener('change',()=>location.hash=p.value);
+}
+function readRecent(){
+ try {const n=Number(localStorage.getItem('physics-lab:last-lesson'));return lessons.find(l=>l.id===n)} catch {return null}
+}
+function saveRecent(id){try {localStorage.setItem('physics-lab:last-lesson',String(id))} catch {}}
+function renderHome(view){
+ const head=el('section','home-head');
+ head.append(el('h1','','物理基礎シミュレーション'),el('p','home-description','学びたい講を選んで、力や波、エネルギーの変化を確かめよう。'));
+ const range=el('p','home-range',`第${lessons[0].id}〜${lessons.at(-1).id}講 · 全${lessons.length}講`);head.prepend(range);view.append(head);
+ const recent=readRecent();
+ if(recent){
+  const a=el('a','recent-card');a.href='#'+recent.id;
+  const text=el('div');text.append(el('small','','前回開いた講'),el('span','recent-title',`第${recent.id}講　${recent.title}`));
+  a.append(text,el('span','recent-action','続きから ›'));view.append(a);
+ }
+ const tools=el('section','home-tools');const heading=el('h2','','講一覧');tools.append(heading);
+ const label=el('label','home-search-label','講番号・キーワードで検索');label.htmlFor='home-search';
+ const field=el('input','home-search');field.id='home-search';field.type='search';field.placeholder='例：18、浮力、運動方程式';field.value=homeQuery;tools.append(label,field);
+ const filters=el('div','home-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label','分野で絞り込む');
+ const options=[['','すべて'],...[...groupLessons(lessons)].map(([group])=>[group,group])];
+ let filterButtons=[];
+ for(const [key,name] of options){
+  const button=el('button','home-filter',name);button.type='button';button.setAttribute('aria-pressed',String(homeGroup===key));
+  button.addEventListener('click',()=>{homeGroup=key;paint()});filters.append(button);filterButtons.push([key,button]);
+ }
+ tools.append(filters);view.append(tools);
+ const summary=el('p','home-summary');summary.setAttribute('role','status');view.append(summary);
+ const catalog=el('div','home-catalog');view.append(catalog);
+ function paint(){
+  for(const [key,b] of filterButtons)b.setAttribute('aria-pressed',String(homeGroup===key));
+  const list=filterLessons(lessons,homeGroup,homeQuery);catalog.replaceChildren();summary.textContent=`${list.length}講`;
+  for(const [group,ls] of groupLessons(list)){
+   const section=el('section','home-group '+(groupColors[group]||'mechanics'));
+   const title=el('h3','home-group-title',group);const all=lessons.filter(l=>l.group===group);
+   title.append(el('span','home-group-range',`第${all[0].id}〜${all.at(-1).id}講`));section.append(title);
+   const cards=el('div','home-lesson-grid');
+   for(const l of ls){
+    const a=el('a','home-lesson-card');a.href='#'+l.id;
+    const number=el('span','home-lesson-number');number.append(el('small','','第'),document.createTextNode(l.id),el('small','','講'));
+    const txt=el('div','home-lesson-text');txt.append(el('span','home-lesson-title',l.title));if(l.formula[0])txt.append(el('span','home-lesson-formula',l.formula[0]));
+    const chevron=el('span','home-lesson-chevron','›');chevron.setAttribute('aria-hidden','true');
+    a.append(number,txt,chevron);cards.append(a);
+   }
+   section.append(cards);catalog.append(section);
+  }
+  if(!list.length){const empty=el('div','home-empty');empty.append(el('p','','該当する講がありません。'));const clear=el('button','reset','絞り込みを解除');clear.type='button';clear.addEventListener('click',()=>{homeGroup='';homeQuery='';field.value='';paint();field.focus()});empty.append(clear);catalog.append(empty);}
+ }
+ field.addEventListener('input',()=>{homeQuery=field.value;paint()});paint();
 }
 function control(c){
  let w=el('div','control'),line=el('div','control-line'),label=el('label','',c.label);label.htmlFor='control-'+c.id;
@@ -60,9 +113,11 @@ function toggle(){
  frame=requestAnimationFrame(tick);
 }
 function render(){
- stop();observer?.disconnect();current=lessons.find(l=>l.id===lessonId());values=initialValues(current);
- renderNav();$('lesson-picker').value=current.id;document.title=`第${current.id}講 ${current.title} | 物理ラボ`;
- const view=$('lesson-view');view.replaceChildren();
+ stop();observer?.disconnect();observer=null;canvas=null;controlsEl=null;current=lessons.find(l=>l.id===lessonId())||null;
+ const view=$('lesson-view');view.replaceChildren();renderNav();
+ $('main').classList.toggle('is-home',!current);$('lesson-picker').value=current?String(current.id):'home';
+ if(!current){values=null;document.title='講一覧 | 物理ラボ';$('home-link').setAttribute('aria-current','page');renderHome(view);window.scrollTo({top:0,behavior:'auto'});return;}
+ $('home-link').removeAttribute('aria-current');saveRecent(current.id);values=initialValues(current);document.title=`第${current.id}講 ${current.title} | 物理ラボ`;
  const header=el('section','lesson-head'),crumb=el('div','breadcrumb');crumb.append(el('span','',current.group),el('span','',`第${current.id}講`));header.append(crumb,el('h1','',current.title),el('p','',current.subtitle));view.append(header);
  const formula=el('div','formula-strip');for(const f of current.formula)formula.append(el('span','',f));view.append(formula);
  const card=el('section','lab-panel'),head=el('div','lab-header'),h=el('div');h.append(el('h2','','シミュレーション'),el('p','','パラメータを動かして変化を確認'));let reset=el('button','reset','初期値に戻す');reset.type='button';reset.addEventListener('click',()=>{stop();values=initialValues(current);refresh()});head.append(h,reset);card.append(head);
@@ -74,6 +129,7 @@ function render(){
  let study=el('section','study');study.append(el('h2','','確認してみよう'));const ol=el('ol');for(const a of current.study)ol.append(el('li','',a));study.append(ol);view.append(study);
  const bottom=el('div','nav-bottom'),idx=lessons.indexOf(current);
  for(const [i,caption] of [[idx-1,'前の講'],[idx+1,'次の講']]){const l=lessons[i];if(l){const a=el('a');a.href='#'+l.id;a.append(el('small','',caption),el('span','',`第${l.id}講　${l.title}`));bottom.append(a)}}view.append(bottom);
+ const home=el('a','return-home','‹　ホーム / 講一覧に戻る');home.href='#home';view.append(home);
  observer=new ResizeObserver(()=>refresh());observer.observe(canvas);refresh();
  window.scrollTo({top:0,behavior:'auto'});
 }
