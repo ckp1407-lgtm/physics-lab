@@ -2,6 +2,7 @@ import {G,rad,clamp,energyK,energyU,springU,fmt} from '../physics.js';
 import {C,L} from '../draw.js';
 import {pulleySimulations} from './pulleys.js?v=0.9.0';
 import {kineticComparison} from './kinetic.js?v=0.10.0';
+import {gravityLesson} from './gravity.js?v=0.11.0';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
 const mslide=(v=2)=>s('m','質量 m',.5,10,.5,v,'kg');
 const waveHeight=p=>p.H;
@@ -21,11 +22,7 @@ sim(23,'仕事の原理','斜面・定滑車・動滑車を使ったときの力
  p=>[m('必要な力',p.m*G*Math.sin(rad(p.theta)),'N'),m('移動距離',p.h/Math.sin(rad(p.theta)),'m'),m('斜面での仕事',grav(p.m,p.h),'J'),m('直接持ち上げる仕事',grav(p.m,p.h),'J')],
  ['斜面の角度を小さくすると、必要な力と移動距離はどうなる？','同じ高さまで運ぶなら、摩擦を無視した仕事量は変わらない。'],[L('引く力',C.blue),L('高さ',C.green)]),
 kineticComparison,
-sim(25,'重力による位置エネルギー','高さの基準を変えて、位置エネルギーの値と差を比較しよう。',['U = mgh','ΔU = mgΔh'],
- [mslide(),s('h','物体Aの地面からの高さ',0,10,.5,6,'m'),s('h2','物体Bの地面からの高さ',0,10,.5,3,'m'),s('ref','基準面の高さ',0,10,.5,0,'m')],
- (d,p)=>{const Y=h=>330-h*27;d.ground(45,330,510);d.line(40,Y(p.ref),560,Y(p.ref),C.orange,2,[7,5]);d.text(560,Y(p.ref)-15,'基準面 U=0',C.orange,16,'right');d.box(168,Y(p.h)-38,66,38,'A');d.box(365,Y(p.h2)-38,66,38,'B','#d9f1e8');d.line(130,Y(p.ref),130,Y(p.h),C.blue,2);d.line(463,Y(p.ref),463,Y(p.h2),C.green,2);d.text(122,(Y(p.ref)+Y(p.h))/2,fmt(p.h-p.ref)+' m',C.blue,15,'right');d.text(470,(Y(p.ref)+Y(p.h2))/2,fmt(p.h2-p.ref)+' m',C.green,15);},
- p=>[m('A の位置エネルギー',grav(p.m,p.h-p.ref),'J'),m('B の位置エネルギー',grav(p.m,p.h2-p.ref),'J'),m('A−B の差',grav(p.m,p.h-p.h2),'J')],
- ['基準面を物体より高く設定して、位置エネルギーが負になることを確かめよう。','基準面の高さを変えても、AとBの位置エネルギーの差は変わらない。'],[L('A',C.blue),L('B',C.green),L('基準面',C.orange)]),
+gravityLesson,
 sim(26,'弾性力による位置エネルギー','ばねの伸びと力のグラフの面積から、エネルギーを求めよう。',['F = kx','U = ½kx²'],
  [s('k','ばね定数 k',20,200,10,100,'N/m'),s('x','変形量 x',0,.4,.01,.2,'m'),o('mode','変形の種類',[['stretch','伸ばす'],['compress','縮める']])],
  (d,p)=>{d.line(65,30,65,100,C.slate,3);let end=270+(p.mode==='stretch'?1:-1)*p.x*360;d.spring(65,65,end,65,12,13);d.box(end,40,68,50,'m');d.line(270,25,270,105,C.grid,1.4,[5,5]);d.text(270,119,'自然長',C.muted,15,'center');let g=d.graph({xmax:.4,ymin:0,ymax:p.k*.4,xlabel:'変形量 |x| [m]',ylabel:'力 [N]',top:160,bottom:330,xticks:4,yticks:3});let ctx=d.ctx;ctx.save();ctx.beginPath();ctx.moveTo(g.X(0),g.Y(0));ctx.lineTo(g.X(p.x),g.Y(p.k*p.x));ctx.lineTo(g.X(p.x),g.Y(0));ctx.closePath();ctx.fillStyle='#cfe9e3';ctx.fill();ctx.restore();g.series(x=>p.k*x,C.blue);d.circle(g.X(p.x),g.Y(p.k*p.x),5,C.green);},

@@ -237,6 +237,26 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  change('direction','same');assert.equal(find('play').disabled,false);
  cls(view,'reset')[0].emit('click');nearNumber(find('control-v0').value,4);
  kineticTabs[0].emit('click');nearNumber(find('control-m').value,4);
+ // Lesson 25: gravity, signed potential energy, reference arrival, and ground endpoint.
+ location.hash='#25';events.hashchange();
+ assert.deepEqual(cls(view,'metric-section-title').map(n=>n.textContent),['現在の状態','基準面における結果（初回到達時）','地面における結果（衝突直前）']);
+ nearNumber(metrics()['初めの位置エネルギー U₀'],58.8);nearNumber(metrics()['基準面での運動エネルギー'],58.8);
+ nearNumber(metrics()['地面での運動エネルギー'],117.6);nearNumber(metrics()['地面での速さ'],10.84);
+ assert.equal(metrics()['基準面での運動方向'],'下向き');
+ find('play').emit('click');time=performance.now();for(let i=0;i<10;i++)tick(time+=100);
+ assert.ok(Number(find('control-t').value)>0);assert.ok(Number(metrics()['現在の高さ'])<6);
+ find('play').emit('click');assert.equal(frames.size,0);
+ change('ref',8);nearNumber(find('control-t').value,0);nearNumber(metrics()['初めの位置エネルギー U₀'],-39.2);
+ assert.equal(metrics()['基準面への到達'],'到達できない');assert.equal(metrics()['基準面での速さ'],'到達不可');
+ nearNumber(metrics()['地面での運動エネルギー'],117.6);
+ change('v0',8);assert.equal(metrics()['基準面への到達'],'到達できる');assert.equal(metrics()['基準面での運動方向'],'上向き');
+ change('direction','down');assert.equal(metrics()['基準面への到達'],'到達できない');
+ change('direction','up');find('play').emit('click');time=performance.now();for(let i=0;i<80;i++)tick(time+=100);
+ assert.equal(frames.size,0);nearNumber(metrics()['現在の高さ'],0);nearNumber(metrics()['現在の運動エネルギー K'],181.6);
+ assert.equal(metrics()['状態'],'地面に到達（衝突直前）');
+ cls(view,'animation-timing')[0].children[0].children[1].emit('click');nearNumber(find('control-t').value,0);
+ change('h',0);change('v0',0);assert.equal(find('play').disabled,true);assert.equal(find('control-t').disabled,true);
+ nearNumber(metrics()['地面での速さ'],0);cls(view,'reset')[0].emit('click');nearNumber(find('control-h').value,6);
  location.hash='#home';events.hashchange();const q=find('home-search');q.value='動滑車';q.emit('input');
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#23']);
  function nearNumber(a,b){assert.ok(Math.abs(Number(a)-b)<1e-8,`${a} != ${b}`)}

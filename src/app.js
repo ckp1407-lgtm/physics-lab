@@ -1,5 +1,5 @@
 import mechanics from './lessons/mechanics.js?v=0.8.0';
-import energy from './lessons/energy.js?v=0.10.0';
+import energy from './lessons/energy.js?v=0.11.0';
 import heat from './lessons/heat.js';
 import waves from './lessons/waves.js';
 import {Draw} from './draw.js?v=0.10.0';
@@ -130,7 +130,16 @@ function refresh(){
   }
  }
  const results=active.readout(values),readouts=$('readouts');readouts.replaceChildren();
- for(const r of results){const node=el('div','metric'),v=el('div','metric-value',r.value);if(r.unit)v.append(el('small','',r.unit));node.append(el('div','metric-label',r.label),v);readouts.append(node)}
+ const metricNode=r=>{const node=el('div','metric'),v=el('div','metric-value',r.value);if(r.unit)v.append(el('small','',r.unit));node.append(el('div','metric-label',r.label),v);return node};
+ if(active.metricSections){
+  let offset=0;
+  for(const [title,count] of active.metricSections){
+   const section=el('section','metric-section'),grid=el('div','readouts');
+   section.append(el('h3','metric-section-title',title));
+   for(const r of results.slice(offset,offset+count))grid.append(metricNode(r));
+   offset+=count;section.append(grid);readouts.append(section);
+  }
+ }else for(const r of results)readouts.append(metricNode(r));
  canvas.setAttribute('aria-label',active.title+'のグラフ。'+results.map(r=>r.label+'：'+r.value+' '+r.unit).join('、'));
  if(canvas.getBoundingClientRect().width>0)active.draw(new Draw(canvas,active.canvasHeight||400),values);
 }
@@ -192,7 +201,7 @@ function renderLab(host,mode,states){
   if(active.animation.nearCanvas){const timing=el('div','animation-timing');timing.append(row,control(active.controls.find(c=>c.id===active.animation.key)));viz.append(timing)}
   else controlsEl.append(row)
  }
- for(const c of active.controls)if(!(active.animation?.nearCanvas&&active.animation.key===c.id))controlsEl.append(control(c));body.append(controlsEl);card.append(body);let read=el('div','readouts');read.id='readouts';card.append(read);
+ for(const c of active.controls)if(!(active.animation?.nearCanvas&&active.animation.key===c.id))controlsEl.append(control(c));body.append(controlsEl);card.append(body);let read=el('div',active.metricSections?'grouped-readouts':'readouts');read.id='readouts';card.append(read);
  if(active.comparison){
   const comparison=el('section','simulation-comparison'),table=el('table','comparison-table'),caption=el('caption','','目標到達時の比較'),head=el('thead'),tr=el('tr');
   for(const label of ['項目',...active.comparison.columns]){const th=el('th','',label);th.setAttribute('scope','col');tr.append(th)}
