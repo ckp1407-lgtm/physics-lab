@@ -454,6 +454,23 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  exact('q0',100);nearNumber(find('out-w').value,99);nearNumber(find('control-w').max,99);nearNumber(val('放出熱量 Q'),1);
  workTabs[0].emit('click');nearNumber(find('out-n').value,2);nearNumber(find('out-progress').value,100);
  cls(view,'reset')[0].emit('click');nearNumber(find('out-n').value,20);nearNumber(find('out-progress').value,0);
+ // Lesson 33: four example-based simulations, typing time, playback and variant retention.
+ location.hash='#33';events.hashchange();
+ const waveTabs=cls(view,'simulation-choice');
+ assert.deepEqual(waveTabs.map(b=>b.textContent),['① 波の伝わり方','② 波形と変位','③ 連続波・パルス波','④ 波形の移動']);
+ nearNumber(metrics()['点Bが振動を始める時刻'],1);
+ exact('t',2);nearNumber(metrics()['点Bの変位'],2);nearNumber(metrics()['点Bの水平移動距離'],0);
+ find('play').emit('click');time=performance.now();tick(time+=100);
+ exact('v',2);assert.equal(frames.size,0);nearNumber(metrics()['点Bが振動を始める時刻'],.5);
+ waveTabs[1].emit('click');exact('x',3);nearNumber(metrics()['観測点の変位'],-2);
+ exact('A',3);nearNumber(metrics()['山と谷の変位の差'],6);
+ waveTabs[2].emit('click');exact('t',2);nearNumber(metrics()['山の位置'],6);
+ change('kind','continuous');nearNumber(find('out-t').value,0);nearNumber(metrics()['表示範囲内の山の個数'],4);
+ change('mode','source');exact('t',3);nearNumber(metrics()['表示範囲内の山の個数'],1);
+ waveTabs[3].emit('click');exact('t',2);nearNumber(metrics()['山の位置'],4);nearNumber(metrics()['観測点Pの変位'],3);nearNumber(metrics()['初めに x = 2 m にあった点の現在位置'],2);
+ find('play').emit('click');time=performance.now();for(let i=0;i<50;i++)tick(time+=100);
+ assert.equal(frames.size,0);nearNumber(find('out-t').value,4);
+ waveTabs[1].emit('click');nearNumber(find('out-x').value,3);nearNumber(find('out-A').value,3);
  location.hash='#home';events.hashchange();assert.equal(frames.size,0);const q=find('home-search');q.value='鉛直方向のばね';q.emit('input');
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#26']);
  q.value='動滑車';q.emit('input');

@@ -1,6 +1,7 @@
 import {fmt,pulse,sine,reflectedPulse,clamp} from '../physics.js';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
+import {propagation} from './wave-propagation.js?v=0.20.0';
 const A=(v=2)=>s('A','振幅 A',.5,4,.1,v,'cm');
 const lam=(v=4)=>s('lambda','波長 λ',2,8,.5,v,'cm');
 const T=(v=2)=>s('T','周期 T',.5,4,.1,v,'s');
@@ -8,11 +9,7 @@ const time=(max=8,v=0)=>s('t','経過時間 t',0,max,.05,v,'s');
 const animation={key:'t',rate:1,loop:true};
 const waveLeg=[L('波形',C.blue),L('観測点',C.orange)];
 export default group('波',[
-sim(33,'波の伝わり方①','媒質の一部に注目し、波形が伝わっても媒質自体が進むわけではないことを確かめよう。',['波源の振動が周囲に伝わる'],
- [o('kind','波の種類',[['pulse','パルス波'],['continuous','連続波']]),A(),s('v','波の速さ',.5,3,.1,1.5,'cm/s'),time(8,2),s('x','観測する媒質の位置',1,12,.5,5,'cm')],
- (d,p)=>{let f=x=>p.kind==='pulse'?pulse(x,1+p.v*p.t,4,p.A):(x<=p.v*p.t?p.A*Math.sin(2*Math.PI*(p.t-x/p.v)/2):0);let g=d.graph({xmax:14,ymin:-4,ymax:4,xlabel:'位置 x [cm]',ylabel:'変位 [cm]',xticks:7,yticks:4});g.series(f);for(let x=0;x<=14;x+=.5)d.circle(g.X(x),g.Y(f(x)),2.6,C.blue);d.line(g.X(p.x),g.top,g.X(p.x),g.bottom,C.orange,1.5,[5,4]);d.circle(g.X(p.x),g.Y(f(p.x)),7,C.orange);},
- p=>{let y=p.kind==='pulse'?pulse(p.x,1+p.v*p.t,4,p.A):(p.x<=p.v*p.t?p.A*Math.sin(2*Math.PI*(p.t-p.x/p.v)/2):0);return[m('観測点の位置',p.x,'cm'),m('観測点の変位',y,'cm'),m('波が進んだ距離',p.v*p.t,'cm')]},
- ['再生して橙色の点を観察しよう。点は同じ位置で上下に動き、波形は右に進む。','パルス波と連続波の違いを確かめよう。'],waveLeg,animation),
+propagation,
 sim(34,'波の伝わり方②：波のグラフ','同じ波を、ある瞬間の空間グラフと、ある場所の振動グラフで見る。',['y-x：位置と変位','y-t：時間と変位'],
  [A(),lam(),T(),time(8,1),s('x','観測点 x',0,12,.25,3,'cm')],
  (d,p)=>{let f=(x,t)=>sine(x,t,p.A,p.lambda,p.T);let g=d.graph({xmax:12,ymin:-4,ymax:4,xlabel:'位置 x [cm]',ylabel:'y-x [cm]',top:26,bottom:146,xticks:6,yticks:2});g.series(x=>f(x,p.t));d.line(g.X(p.x),g.top,g.X(p.x),g.bottom,C.orange,1.5,[4,3]);d.circle(g.X(p.x),g.Y(f(p.x,p.t)),5,C.orange);

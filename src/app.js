@@ -1,7 +1,7 @@
 import mechanics from './lessons/mechanics.js?v=0.8.0';
 import energy from './lessons/energy.js?v=0.13.0';
 import heat from './lessons/heat.js?v=0.19.0';
-import waves from './lessons/waves.js';
+import waves from './lessons/waves.js?v=0.20.0';
 import {Draw} from './draw.js?v=0.10.0';
 import {fmt,clamp} from './physics.js';
 import {normalizeNumber,sliderValue,keyboardValue} from './numeric-control.js?v=0.16.0';
@@ -86,7 +86,7 @@ function applyControl(c,value){
  if(c.disabledWhen?.(values))return;
  if(Object.is(values[c.id],value))return;
  const animation=active.animation;
- if(playing&&(animation?.key===c.id||animation?.restartOnParameterChange))stop();
+ if(playing&&(animation?.key===c.id||animation?.restartOnParameterChange||animation?.pauseOnParameterChange))stop();
  values[c.id]=value;
  if(animation?.restartOnParameterChange&&animation.key!==c.id)values[animation.key]=controlMin(active.controls.find(x=>x.id===animation.key));
  active.onParameterChange?.(values,c.id);
