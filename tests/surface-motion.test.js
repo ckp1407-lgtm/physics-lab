@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {horizontalMotion,coupledMotion,inclineMotion,horizontalAt,coupledAt,motionBounds,MOTION_DURATION} from '../src/surface-motion.js';
+import {horizontalMotion,coupledMotion,inclineMotion,inclineAt,horizontalAt,coupledAt,motionBounds,MOTION_DURATION} from '../src/surface-motion.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b)),`${a} != ${b}`);
 const rough={surface:'rough',muS:.5,muK:.3,g:10};
 
@@ -118,5 +118,48 @@ test('第21講：静止摩擦の限界・動摩擦・外力の相殺',()=>{
  for(const motion of ['left','right']){
   const z=inclineMotion(2,theta,-10,{...rough,motion});
   near(z.resistance,(motion==='left'?1:-1)*.3*N);near(z.net,z.resistance);
+ }
+});
+
+test('第21講：0°の軌道は水平面と一致し、摩擦なしの斜面は等加速度運動',()=>{
+ for(const surface of ['smooth','rough'])for(const motion of ['rest','right','left'])for(const F of [-20,0,20])for(const t of [0,.5,1,3]){
+  const p={...rough,surface,motion,v0:3};
+  const a=inclineAt(2,0,F,p,t),b=horizontalAt(2,F,p,t);
+  for(const k of ['x','velocity','a','net','N','resistance'])near(a[k],b[k]);
+  assert.equal(a.state,b.state);
+ }
+ for(const theta of [5,30,60])for(const F of [-10,0,10]){
+  const p={...rough,surface:'smooth',motion:'rest'},a=10*Math.sin(theta*Math.PI/180)+F/2;
+  for(const t of [0,.5,2,3]){
+   const z=inclineAt(2,theta,F,p,t);near(z.a,a);near(z.x,.5*a*t*t);near(z.velocity,a*t);
+  }
+ }
+});
+test('第21講：粗い斜面で静止・減速・停止後静止',()=>{
+ const p={...rough,motion:'rest'},theta=10;
+ for(const t of [0,1,3]){
+  const z=inclineAt(2,theta,0,p,t);near(z.x,0);near(z.velocity,0);near(z.a,0);near(z.resistance,-z.parallel);assert.equal(z.type,'静止摩擦');
+ }
+ const q={...p,motion:'right',v0:1},a=10*(Math.sin(Math.PI/18)-.3*Math.cos(Math.PI/18)),stop=-1/a,xstop=-.5/a;
+ const z=inclineAt(2,theta,0,q,stop/2);near(z.a,a);near(z.velocity,.5);near(z.stopTime,stop);
+ for(const t of [stop,2,3]){
+  const z=inclineAt(2,theta,0,q,t);near(z.x,xstop);near(z.velocity,0);near(z.a,0);assert.equal(z.type,'静止摩擦');
+ }
+});
+test('第21講：上向きに滑らせると減速後に反転、動摩擦の向きも変わる',()=>{
+ const p={...rough,motion:'left',v0:4},N=20*Math.cos(Math.PI/6),a=(10+.3*N)/2,stop=4/a,xstop=-8/a;
+ const before=inclineAt(2,30,0,p,stop/2);near(before.resistance,.3*N);near(before.a,a);near(before.velocity,-2);
+ const at=inclineAt(2,30,0,p,before.stopTime);near(at.x,xstop);near(at.velocity,0);assert.equal(at.direction,1);
+ const after=inclineAt(2,30,0,p,stop+1);near(after.resistance,-.3*N);near(after.a,(10-.3*N)/2);near(after.velocity,after.a);near(after.x,xstop+.5*after.a);
+});
+test('第21講：すべての斜面条件で描画範囲・力・軌道が有限で矛盾しない',()=>{
+ for(const theta of [0,5,30,60])for(const m of [.5,10])for(const F of [-50,0,50])for(const motion of ['rest','right','left'])for(const surface of ['smooth','rough'])for(const muS of [0,.4,1])for(const muK of [0,muS]){
+  const p={surface,motion,muS,muK,v0:6};const sample=t=>inclineAt(m,theta,F,p,t),{lo,hi}=motionBounds(sample);
+  assert.ok(hi>lo&&Number.isFinite(lo)&&Number.isFinite(hi));
+  for(let i=0;i<=30;i++){
+   const z=sample(i/10);assert.ok(z.x>=lo-1e-8&&z.x<=hi+1e-8);
+   assert.ok(Number.isFinite(z.velocity)&&Number.isFinite(z.a));near(z.net,m*z.a);near(z.N,m*9.8*Math.cos(theta*Math.PI/180));
+   near(z.net,z.parallel+F+z.resistance);if(z.velocity!==0)assert.ok(z.resistance*z.velocity<=1e-8);
+  }
  }
 });

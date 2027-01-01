@@ -74,3 +74,23 @@ test('第18講：完全水没・密度が等しい・沈む・空中から放す
  const dry=floatingState(1000,600,.2,.1,-.5);near(dry.initialBuoyancy,0);near(dry.initialNet,-dry.weight);
  const worse=floatingState(1300,600,1.5,.2,-.5);near(worse.exposed,1.5*(1-600/1300));
 });
+
+test('第21講：物体が斜面に沿って実際に移動し、床と力の方向は保たれる',()=>{
+ const l=mechanics.find(l=>l.id===21),p=Object.fromEntries(l.controls.map(c=>[c.id,c.value]));
+ const frame=(params)=>{
+  const f={arrows:[],boxes:[],lines:[],rotation:0};
+  const d={ctx:{save(){},restore(){},translate(){},rotate(a){f.rotation=a}},arrow:(...a)=>f.arrows.push(a),box:(...a)=>f.boxes.push(a),line:(...a)=>f.lines.push(a)};
+  for(const k of ['text','circle','path','ground'])d[k]=()=>{};
+  l.draw(d,{...p,...params});return f;
+ };
+ for(const theta of [0,30,60]){
+  const a=frame({theta,F:12,t:0}),b=frame({theta,F:12,t:2});
+  assert.ok(b.boxes[0][0]>a.boxes[0][0]);near(a.boxes[0][1],b.boxes[0][1]);
+  near(a.rotation,theta*Math.PI/180);near(a.rotation,b.rotation);
+  assert.deepEqual(a.lines[0],b.lines[0]); // floor stays fixed
+  const dx=b.arrows[0][0]-a.arrows[0][0],dy=b.arrows[0][1]-a.arrows[0][1];
+  assert.ok(dx>0);near(dy,dx*Math.tan(a.rotation)); // force origins translate along the plane
+  near(a.arrows[0][3]-a.arrows[0][1],b.arrows[0][3]-b.arrows[0][1]);
+  assert.deepEqual(a.arrows.slice(3),b.arrows.slice(3)); // gravity decomposition remains fixed
+ }
+});

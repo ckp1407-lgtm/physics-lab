@@ -18,10 +18,13 @@ export function horizontalMotion(m,F,{surface='smooth',muS=0,muK=0,motion='rest'
 
 // A stationary incline descends to the right. Forces along it are signed
 // positive downhill (rightwards at zero degrees); the applied force is parallel.
+function inclineForces(m,theta,F,g){
+ const weight=m*g,parallel=weight*Math.sin(rad(theta)),normal=weight*Math.cos(rad(theta));
+ return {weight,parallel,normal,F,drive:parallel+F};
+}
 export function inclineMotion(m,theta,F,settings={}){
- const g=settings.g??G,weight=m*g,parallel=weight*Math.sin(rad(theta)),normal=weight*Math.cos(rad(theta));
- const z=horizontalMotion(m,parallel+F,{...settings,g,normal});
- return {...z,weight,parallel,normal,F,drive:parallel+F};
+ const g=settings.g??G,forces=inclineForces(m,theta,F,g);
+ return {...horizontalMotion(m,forces.drive,{...settings,g,normal:forces.normal}),...forces};
 }
 
 // For two adjacent blocks pushed from the left: same surface coefficients,
@@ -57,6 +60,13 @@ export function horizontalAt(m,F,p,t=p.t??0){
   z=atRest(time-stopTime,stopX);
  }
  return {...z,time,v0,stopTime};
+}
+
+// Identical piecewise trajectory along the slope, with its true normal force
+// and a constant gravitational component included in the signed driving force.
+export function inclineAt(m,theta,F,p,t=p.t??0){
+ const g=p.g??G,forces=inclineForces(m,theta,F,g);
+ return {...horizontalAt(m,forces.drive,{...p,g,normal:forces.normal},t),...forces};
 }
 
 export function coupledAt(M,m,F,p,t=p.t??0){

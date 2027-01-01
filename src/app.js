@@ -1,4 +1,4 @@
-import mechanics from './lessons/mechanics.js?v=0.7.0';
+import mechanics from './lessons/mechanics.js?v=0.8.0';
 import energy from './lessons/energy.js';
 import heat from './lessons/heat.js';
 import waves from './lessons/waves.js';

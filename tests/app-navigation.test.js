@@ -167,6 +167,26 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  change('surface','smooth');assert.equal(muS21.disabled,true);assert.equal(muK21.disabled,true);nearNumber(acceleration(),4.9);
  change('surface','rough');nearNumber(muS21.value,.3);nearNumber(muK21.value,.3);
  cls(view,'reset')[0].emit('click');assert.equal(surface21.value,'smooth');nearNumber(acceleration(),4.9);
+
+ // Playback on an incline, including the horizontal limit and an uphill throw.
+ const vel21=()=>metrics()['速度（右向き正）'],pos21=()=>metrics()['変位（右向き正）'];
+ assert.equal(find('control-v0').disabled,true);nearNumber(find('control-t').value,0);
+ nearNumber(vel21(),0);nearNumber(pos21(),0);
+ find('play').emit('click');time=performance.now();for(let i=0;i<10;i++)tick(time+=100);
+ assert.ok(Number(vel21())>0);assert.ok(Number(pos21())>0);
+ find('play').emit('click');assert.equal(frames.size,0);change('t',2);
+ nearNumber(vel21(),9.8);nearNumber(pos21(),9.8);
+ change('theta',0);nearNumber(find('control-t').value,0);change('t',3);nearNumber(pos21(),0);
+ change('motion','left');assert.equal(find('control-v0').disabled,false);nearNumber(vel21(),-3);
+ change('v0',4);change('theta',30);nearNumber(vel21(),-4);
+ change('t',.5);nearNumber(vel21(),-1.55);
+ change('t',2);nearNumber(vel21(),5.8);nearNumber(pos21(),1.8);
+ change('surface','rough');change('theta',5);change('motion','right');change('v0',1);
+ change('muS',.8);change('muK',.6);change('t',2);
+ nearNumber(vel21(),0);assert.equal(metrics()['状態'],'静止');const x21=pos21();
+ change('t',3);assert.equal(pos21(),x21);find('play').emit('click');nearNumber(find('control-t').value,0);
+ change('theta',30);assert.equal(frames.size,0);nearNumber(find('control-t').value,0);
+ change('t',1);cls(view,'animation-timing')[0].children[0].children[1].emit('click');nearNumber(find('control-t').value,0);
  function nearNumber(a,b){assert.ok(Math.abs(Number(a)-b)<1e-8,`${a} != ${b}`)}
 
 });
