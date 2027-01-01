@@ -1,4 +1,4 @@
-import mechanics from './lessons/mechanics.js?v=0.4.0';
+import mechanics from './lessons/mechanics.js?v=0.5.0';
 import energy from './lessons/energy.js';
 import heat from './lessons/heat.js';
 import waves from './lessons/waves.js';
@@ -78,7 +78,7 @@ function renderHome(view){
  field.addEventListener('input',()=>{homeQuery=field.value;paint()});paint();
 }
 function controlMax(c){
- return active.animation?.key===c.id&&active.animation.maxFor?active.animation.maxFor(values):c.max;
+ return c.maxFor?c.maxFor(values):active.animation?.key===c.id&&active.animation.maxFor?active.animation.maxFor(values):c.max;
 }
 function control(c){
  let w=el('div','control'),line=el('div','control-line'),label=el('label','',c.label);label.htmlFor='control-'+c.id;
@@ -87,6 +87,7 @@ function control(c){
  if(c.options){for(const [v,l] of c.options){let opt=el('option','',l);opt.value=v;field.append(opt)}}
  else{const out=el('output','',fmt(values[c.id],3)+(c.unit?' '+c.unit:''));out.id='out-'+c.id;out.htmlFor=field.id;line.append(out);field.type='range';field.min=c.min;field.max=controlMax(c);field.step=c.step;field.setAttribute('aria-label',c.label);}
  field.value=values[c.id];field.addEventListener('input',()=>{
+  if(c.disabledWhen?.(values))return;
   const animation=active.animation;
   if(playing&&(animation?.key===c.id||animation?.restartOnParameterChange))stop();
   values[c.id]=c.options?field.value:Number(field.value);
@@ -100,6 +101,10 @@ function refresh(){
  if(!current||!canvas)return;
  for(const c of active.controls){
   const input=$('control-'+c.id),out=$('out-'+c.id);
+  if(input){
+   input.disabled=Boolean(c.disabledWhen?.(values));
+   input.closest?.('.control')?.classList.toggle('is-disabled',input.disabled);
+  }
   if(input&&!c.options){
    const max=controlMax(c);
    if(String(input.max)!==String(max))input.max=max;

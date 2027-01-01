@@ -1,12 +1,21 @@
 import floatingSimulation from './floating.js?v=0.4.0';
 import {G,rad,clamp,vector,add,magnitude,spring,friction,buoyancy,fmt} from '../physics.js';
+import {horizontalMotion,coupledMotion} from '../surface-motion.js?v=0.5.0';
 import {C,L,forceArrow} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
 const gravity=s('g','重力加速度 g',1.6,9.8,.1,9.8,'m/s²');
 const mass=(v=2)=>s('m','質量 m',.5,10,.5,v,'kg');
 const legends={forces:[L('力₁',C.blue),L('力₂',C.orange),L('合力',C.green)],contact:[L('加えた力',C.blue),L('接触力',C.orange)]};
 const balance=p=>p.f1-p.f2;
-const couple=p=>({a:p.F/(p.m1+p.m2),f:p.m2*p.F/(p.m1+p.m2)});
+const surfaceControls=()=>[
+ o('surface','面の種類',[['smooth','滑らかな面'],['rough','粗い面']]),
+ {...s('muS','静止摩擦係数 μ',0,1,.05,.4),disabledWhen:p=>p.surface==='smooth'},
+ {...s('muK','動摩擦係数 μ′',0,1,.05,.25),disabledWhen:p=>p.surface==='smooth',maxFor:p=>p.muS}
+];
+const motionControl=(left=false)=>o('motion','物体の状態',[['rest','静止から力を加える'],['right','すでに右へ滑っている'],...(left?[['left','すでに左へ滑っている']]:[])]);
+const floor=(d,rough,x,y,w)=>rough?d.ground(x,y,w):d.line(x,y,x+w,y,C.slate,2);
+const clean=(v)=>Math.abs(v)<.000001?0:v;
+
 const incline=p=>p.mode==='slope'?{N:p.m*G*Math.cos(rad(p.theta)),a:G*Math.sin(rad(p.theta)),f:0,net:p.m*G*Math.sin(rad(p.theta))}:{N:p.m*G,a:(p.F-p.mu*p.m*G)/p.m,f:p.mu*p.m*G,net:p.F-p.mu*p.m*G};
 const lessons=group('力と運動',[
 sim(13,'力の表し方','2つの力を変えて、力の向き・大きさと合成を確認しよう。',['F = F₁ + F₂'],
@@ -61,16 +70,33 @@ sim(18,'圧力・水圧・浮力','水深と水圧の関係、上下面の力の
  d.text(553,top-11,'上面 '+fmt(z.F1,1)+' N',C.orange,16,'right');d.text(553,bot+14,'下面 '+fmt(z.F2,1)+' N',C.green,16,'right');},
  p=>{const z=buoyancy(p.rho,G,p.h,p.w,p.area);return[m('上面の水圧',z.P1,'Pa'),m('下面の水圧',z.P2,'Pa'),m('上向きの浮力',z.B,'N'),m('水中の体積',z.V,'m³',3)]},
  ['物体全体を水中に入れたまま深さを変えると、両面の水圧は大きくなる。','一方で水中の体積が一定なら、上向きと下向きの力の差（浮力）は一定。大気圧を差し引いた値を表示している。'],[L('上面の水による力',C.orange),L('下面の水による力',C.green)]),
-sim(19,'運動方程式①','合力と質量を変更し、加速度を求めよう。',['ma = ΣF'],
- [mass(),s('F','右向きの力 F₁',0,30,1,12,'N'),s('R','左向きの力 F₂',0,30,1,4,'N')],
- (d,p)=>{const a=(p.F-p.R)/p.m,k=5;d.ground(35,270,530);d.box(255,195,90,75,'');d.text(300,209,'m',C.ink,19,'center');d.arrow(300,232.5,300+p.F*k,232.5,C.blue,4);d.arrow(300,232.5,300-p.R*k,232.5,C.orange,4);d.circle(300,232.5,3,C.ink);d.arrow(300,125,300+clamp(a*15,-220,220),125,C.green,4);d.text(300,92,'a = '+fmt(a)+' m/s²',C.green,20,'center');d.text(300,329,'右向きを正とする',C.muted,17,'center');},
- p=>[m('合力',p.F-p.R,'N'),m('質量',p.m,'kg'),m('加速度',(p.F-p.R)/p.m,'m/s²')],
- ['合力を2倍にすると加速度は？','同じ合力で質量だけ2倍にすると、加速度はどうなる？'],[L('右向きの力',C.blue),L('左向きの力',C.orange),L('加速度',C.green)]),
-sim(20,'運動方程式②：2物体','接触した2物体を押す力と、物体間で働く力の大きさを考えよう。',['(M + m)a = F','ma = f'],
- [s('m1','物体 A の質量 M',1,10,.5,3,'kg'),s('m2','物体 B の質量 m',1,10,.5,2,'kg'),s('F','外力 F',0,50,1,20,'N')],
- (d,p)=>{const z=couple(p),k=Math.min(4,108/Math.max(1,p.F+z.f)),y=240;d.ground();d.box(180,190,120,100,'');d.box(300,190,120,100,'','#f8e6d3');d.text(240,212,'A',C.ink,19,'center');d.text(360,212,'B',C.ink,19,'center');d.arrow(180,y,180+p.F*k,y,C.blue,4);d.text(180,265,'F',C.blue,20,'center');d.arrow(300,y,300-z.f*k,y,C.orange,3);d.arrow(300,y,300+z.f*k,y,C.orange,3);d.circle(180,y,3,C.ink);d.circle(300,y,3,C.ink);d.arrow(215,116,215+clamp(z.a*20,0,180),116,C.green,4);d.arrow(355,116,355+clamp(z.a*20,0,180),116,C.green,4);d.text(300,78,'共通の加速度 a',C.green,21,'center');d.text(300,340,'摩擦は無視する',C.muted,17,'center');},
- p=>{const z=couple(p);return[m('共通の加速度',z.a,'m/s²'),m('接触力 f',z.f,'N'),m('A の合力',p.F-z.f,'N'),m('B の合力',z.f,'N')]},
- ['AとBの質量を変えると、接触力はどう変わる？','物体ごとの運動方程式を立てて、共通の加速度を確認しよう。'],[...legends.contact,L('加速度',C.green)]),
+sim(19,'運動方程式①','面の種類や摩擦係数、加える力を変えて、物体の加速度を求めよう。',['ma = F₁ − F₂ + fₓ','f₀ = μN','f′ = μ′N'],
+ [mass(),s('F','右向きの力 F₁',0,30,1,12,'N'),s('R','左向きの力 F₂',0,30,1,4,'N'),...surfaceControls(),motionControl(true)],
+ (d,p)=>{const z=horizontalMotion(p.m,p.F-p.R,p),k=Math.min(5,150/Math.max(1,p.F,p.R,Math.abs(z.resistance)));
+ floor(d,z.rough,35,270,530);d.box(255,195,90,75,'');d.text(300,209,'m',C.ink,19,'center');
+ d.arrow(300,232.5,300+p.F*k,232.5,C.blue,4);d.arrow(300,232.5,300-p.R*k,232.5,C.orange,4);d.circle(300,232.5,3,C.ink);
+ if(Math.abs(z.resistance)>1e-9){d.arrow(300,270,300+z.resistance*k,270,C.purple,4);d.circle(300,270,3,C.purple);}
+ d.text(300,38,z.state,z.direction===0?C.ink:C.green,22,'center');
+ d.arrow(300,125,300+clamp(z.a*15,-220,220),125,C.green,4);d.text(300,92,'a = '+fmt(clean(z.a))+' m/s²',C.green,20,'center');
+ d.text(300,305,z.rough?z.type+' '+fmt(Math.abs(z.resistance))+' N':'滑らかな面（摩擦なし）',z.rough?C.purple:C.muted,19,'center');
+ d.text(300,345,'右向きを正とする',C.muted,17,'center');},
+ p=>{const z=horizontalMotion(p.m,p.F-p.R,p);return[m('加速度（右向き正）',clean(z.a),'m/s²'),m('合力（右向き正）',clean(z.net),'N'),m('状態',z.state),m('摩擦の種類',z.type),m('摩擦力（右向き正）',clean(z.resistance),'N'),m('最大静止摩擦力',z.limit,'N'),m('垂直抗力',z.N,'N'),m('質量',p.m,'kg')]},
+ ['滑らかな面では摩擦力は0。粗い面では垂直抗力 N＝mg と摩擦係数から摩擦力を求める。','静止から力を加える場合、外力の差の大きさが最大静止摩擦力 μN 以下なら静止し、それを超えると動き出す。','滑っている場合、動摩擦力 μ′N は速度と反対向きに働く。加速度の向きとは限らない。fₓ は右向きを正とした摩擦力。','動摩擦係数は静止摩擦係数以下に設定する。粗い面の設定値は滑らかな面に切り替えても保持する。'],[L('右向きの力',C.blue),L('左向きの力',C.orange),L('摩擦力',C.purple),L('加速度',C.green)]),
+sim(20,'運動方程式②：2物体','2物体を押す力・摩擦力・接触力から、共通の加速度を求めよう。',['Ma = F − f − f_A','ma = f − f_B','(M + m)a = F − f_A − f_B'],
+ [s('m1','物体 A の質量 M',1,10,.5,3,'kg'),s('m2','物体 B の質量 m',1,10,.5,2,'kg'),s('F','外力 F',0,50,1,20,'N'),...surfaceControls(),motionControl()],
+ (d,p)=>{const z=coupledMotion(p.m1,p.m2,p.F,p),k=Math.min(4,108/Math.max(1,p.F+z.f,Math.abs(z.frictionA),Math.abs(z.frictionB))),y=240;
+ floor(d,z.rough,30,290,540);d.box(180,190,120,100,'');d.box(300,190,120,100,'','#f8e6d3');d.text(240,212,'A',C.ink,19,'center');d.text(360,212,'B',C.ink,19,'center');
+ d.arrow(180,y,180+p.F*k,y,C.blue,4);d.text(180,265,'F',C.blue,20,'center');
+ d.arrow(300,y,300-z.f*k,y,C.orange,3);d.arrow(300,y,300+z.f*k,y,C.orange,3);d.circle(180,y,3,C.ink);d.circle(300,y,3,C.ink);
+ if(Math.abs(z.frictionA)>1e-9)d.arrow(240,290,240+z.frictionA*k,290,C.purple,4);
+ if(Math.abs(z.frictionB)>1e-9)d.arrow(360,290,360+z.frictionB*k,290,C.purple,4);
+ d.text(300,36,z.state,z.direction===0?C.ink:C.green,22,'center');d.text(300,78,'共通の加速度 a = '+fmt(clean(z.a))+' m/s²',C.green,21,'center');
+ for(const x of [215,355])d.arrow(x,116,x+clamp(z.a*20,-110,110),116,C.green,4);
+ d.text(300,325,z.rough?z.type+'（A・B）':'滑らかな面（摩擦なし）',z.rough?C.purple:C.muted,19,'center');
+ if(z.staticExample)d.text(300,360,'静止時の接触力・摩擦力は分配例',C.muted,17,'center');},
+ p=>{const z=coupledMotion(p.m1,p.m2,p.F,p);return[m('共通の加速度',clean(z.a),'m/s²'),m(z.staticExample?'接触力 f（静止時の例）':'接触力 f',z.f,'N'),m('状態',z.state),m('摩擦の種類',z.type),
+ m('A の摩擦力（左向き）',Math.abs(z.frictionA),'N'),m('B の摩擦力（左向き）',Math.abs(z.frictionB),'N'),m('最大静止摩擦力（全体）',z.limit,'N'),m('A の合力',clean(z.netA),'N'),m('B の合力',clean(z.netB),'N')]},
+ ['2物体は同じ材質・水平面で、共通の静止摩擦係数と動摩擦係数を用い、回転せず接触を保つとする。','静止から押すと、全体の最大静止摩擦力 μ(M＋m)g を超えたときに動き出す。すでに滑っていれば動摩擦力が働く。','右向きを正とし、f_A、f_B は左向きの摩擦力の大きさ。2物体別々の運動方程式から加速度と接触力を求めよう。','静止時の接触力・各物体の静止摩擦力は、この条件だけでは一意には決まらない。図と数値は静止摩擦力を質量比で分配した一例。','滑っている場合、共通の動摩擦係数なら接触力は f＝mF/(M＋m) となる。摩擦係数を変えても接触力が変わらない理由を考えよう。'],[...legends.contact,L('摩擦力',C.purple),L('加速度',C.green)]),
 sim(21,'運動方程式③：斜面・摩擦','重力の分解と、摩擦を含む運動方程式を確認しよう。',['ma = mg sinθ','N = mg cosθ','ma = F − f′'],
  [o('mode','状況',[['slope','滑らかな斜面'],['flat','粗い水平面（右へ滑走中）']]),mass(),s('theta','傾斜角 θ',0,60,5,30,'°'),s('F','水平な引く力（水平面）',0,50,1,20,'N'),s('mu','動摩擦係数（水平面）',.1,.8,.05,.3)],
  (d,p)=>{const z=incline(p);if(p.mode==='slope'){let th=rad(p.theta),cx=300,cy=205,len=250,ux=Math.cos(th),uy=-Math.sin(th),nx=-Math.sin(th),ny=-Math.cos(th);d.line(cx-len*ux,cy-len*uy,cx+len*ux,cy+len*uy,C.slate,3);let ctx=d.ctx;ctx.save();ctx.translate(cx,cy);ctx.rotate(-th);d.box(-45,-66,90,66,'m');ctx.restore();const bx=cx+nx*33,by=cy+ny*33,k=95/Math.max(p.m*G,1);d.arrow(bx,by,bx,by+p.m*G*k,C.orange,4);d.arrow(bx,by,bx+nx*z.N*k,by+ny*z.N*k,C.green,3);d.arrow(bx,by,bx-ux*z.net*k,by-uy*z.net*k,C.blue,3);d.text(24,345,'斜面に平行な重力成分：'+fmt(z.net)+' N',C.blue,18);}

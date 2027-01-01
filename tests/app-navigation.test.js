@@ -104,4 +104,26 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  find('play').emit('click');tabs[0].emit('click');assert.equal(frames.size,0);
  tabs[1].emit('click');assert.equal(metrics()['状態'],'中性浮力');
 
+ // Both lecture surfaces toggle the actual HTML disabled state, not just the style.
+ for(const id of [19,20]){
+  location.hash='#'+id;events.hashchange();
+  const surf=find('control-surface'),muS=find('control-muS'),muK=find('control-muK');
+  assert.equal(surf.value,'smooth');assert.equal(muS.disabled,true);assert.equal(muK.disabled,true);
+  nearNumber(metrics()[id===19?'加速度（右向き正）':'共通の加速度'],4);
+  change('surface','rough');
+  assert.equal(muS.disabled,false);assert.equal(muK.disabled,false);
+  nearNumber(metrics()[id===19?'加速度（右向き正）':'共通の加速度'],1.55);
+  change('muS',.8);change('muK',.6);
+  assert.equal(metrics()['状態'],'静止');assert.equal(metrics()['摩擦の種類'],'静止摩擦');
+  change('motion','right');assert.equal(metrics()['摩擦の種類'],'動摩擦');
+  assert.ok(Number(metrics()[id===19?'加速度（右向き正）':'共通の加速度'])<0);
+  change('muS',.3);nearNumber(muK.max,.3);nearNumber(muK.value,.3);
+  change('surface','smooth');assert.equal(muS.disabled,true);assert.equal(muK.disabled,true);
+  nearNumber(metrics()[id===19?'加速度（右向き正）':'共通の加速度'],4);
+  change('surface','rough');nearNumber(muS.value,.3);nearNumber(muK.value,.3);
+  cls(view,'reset')[0].emit('click');assert.equal(surf.value,'smooth');
+  assert.equal(muS.disabled,true);assert.equal(muK.disabled,true);nearNumber(muS.value,.4);
+ }
+ function nearNumber(a,b){assert.ok(Math.abs(Number(a)-b)<1e-8,`${a} != ${b}`)}
+
 });

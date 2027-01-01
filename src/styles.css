@@ -91,3 +91,7 @@ html.standalone-refresh,html.standalone-refresh body{overscroll-behavior-y:none}
 .pull-refresh.is-refreshing::before{content:'';width:15px;height:15px;border:2px solid #c7dce4;border-top-color:#176b83;border-radius:50%;animation:pull-refresh-spin .7s linear infinite}
 @keyframes pull-refresh-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.pull-refresh.is-refreshing::before{animation:none}}
+
+/* Keep friction sliders visible but clearly inactive on smooth surfaces. */
+.control.is-disabled{opacity:.48}
+.control input[type=range]:disabled{accent-color:#858e97;cursor:not-allowed;pointer-events:none}
