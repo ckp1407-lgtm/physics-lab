@@ -1,4 +1,4 @@
-import {fmt,vector,add,magnitude,clamp} from '../physics.js';
+import {fmt,clamp} from '../physics.js';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim} from './common.js';
 
@@ -11,7 +11,7 @@ export function twoForceBalance(p){
  const state=net===0?(torque===0?'つり合っている':'合力は0だが回転する'):(torque===0?'並進させる力が残る':'並進・回転させるはたらきが残る');
  return {net,torque,separation,state,rotation:torque===0?'なし':torque>0?'反時計回り':'時計回り'};
 }
-const balance=sim(14,'力のつり合い','2力のつり合い、運動の違い、物体に働く力、3力のつり合いを確認しよう。',['ΣF = 0','同じ大きさ・反対向き・同一直線上'],
+const balance=sim(14,'力のつり合い','2力のつり合い、運動の違い、物体に働く力、力の合成とつり合いを確認しよう。',['ΣF = 0','同じ大きさ・反対向き・同一直線上'],
  [...forceControls(),s('h1','F₁の作用線の高さ（中心基準）',-.5,.5,.05,0,'m'),s('h2','F₂の作用線の高さ（中心基準）',-.5,.5,.05,0,'m')],
  (d,p)=>{
   const z=twoForceBalance(p),x=300,y=175,k=10,y1=y-p.h1*144,y2=y-p.h2*144;
@@ -113,32 +113,52 @@ const stacked=sim(14,'積み重ねた物体に働く力','物体A・Bの重さ�
 stacked.simulationLabel='③ 積み重ねた物体';
 stacked.canvasHeight=925;
 
-export function threeForceBalance(p){
- const u=vector(p.f1,p.a1),v=vector(p.f2,p.a2),sum=add(u,v);
- const required=clean(magnitude(sum)),angle=required===0?null:((Math.atan2(-sum.y,-sum.x)*180/Math.PI+360)%360);
- const z=p.mode==='auto'?{x:-sum.x,y:-sum.y}:vector(p.f3,p.a3),r=add(sum,z);
- const net=clean(magnitude(r));
- return {u,v,sum,z,r,required,angle,net};
+export function fourForceBalance(p){
+ const {f1,f2}=p,f3=p.mode==='auto'?f1:p.f3,f4=p.mode==='auto'?f2:p.f4;
+ const fx=clean(f1-f3),fy=clean(f2-f4),net=clean(Math.hypot(fx,fy));
+ return {f1,f2,f3,f4,fx,fy,net,r12:Math.hypot(f1,f2),r34:Math.hypot(f3,f4),balanced:net===0};
 }
-const thirdDisabled=p=>p.mode==='auto';
-const three=sim(14,'3力のつり合い','2力の合力を打ち消す3つ目の力の大きさと向きを求めよう。',['F₁ + F₂ + F₃ = 0','ΣFₓ = 0　ΣFᵧ = 0'],
- [s('f1','力 F₁',0,10,.5,3,'N'),s('a1','F₁の向き θ₁',0,360,5,0,'°'),s('f2','力 F₂',0,10,.5,4,'N'),s('a2','F₂の向き θ₂',0,360,5,90,'°'),
- o('mode','F₃の設定方法',[['auto','自動でつり合わせる'],['manual','手動で調整する']]),
- {...s('f3','力 F₃',0,20,.5,5,'N'),disabledWhen:thirdDisabled},{...s('a3','F₃の向き θ₃',0,360,5,233.130102,'°'),disabledWhen:thirdDisabled}],
+const autoDisabled=p=>p.mode==='auto';
+const four=sim(14,'力の合成とつり合い','右・上・左・下の4力を調節し、水平方向と鉛直方向のつり合いを確かめよう。',['Fₓ = F₁ − F₃','Fᵧ = F₂ − F₄','F = √(Fₓ² + Fᵧ²)'],
+ [s('f1','F₁　右向き（0°）',0,20,.1,3,'N'),s('f2','F₂　上向き（90°）',0,20,.1,4,'N'),
+ o('mode','F₃・F₄の設定方法',[['manual','手動で調整する'],['auto','自動でつり合わせる']]),
+ {...s('f3','F₃　左向き（180°）',0,20,.1,3,'N'),disabledWhen:autoDisabled},
+ {...s('f4','F₄　下向き（270°）',0,20,.1,4,'N'),disabledWhen:autoDisabled}],
  (d,p)=>{
-  const q=threeForceBalance(p),x=300,y=196,k=135/Math.max(5,...[q.u,q.v,q.sum,q.z,q.r].map(magnitude));
-  const point=v=>[x+k*v.x,y-k*v.y],U=point(q.u),V=point(q.v),S=point(q.sum),Z=point(q.z),R=point(q.r);
-  d.text(300,24,q.net===0?'3力はつり合っている':'合力が残っている',q.net===0?C.green:C.orange,23,'center');
-  d.line(48,y,552,y,C.grid,1.4);d.line(x,44,x,348,C.grid,1.4);d.text(552,y+14,'x',C.muted,17);d.text(x+12,46,'y',C.muted,17);
-  d.line(...U,...S,C.muted,2,[5,5]);d.line(...V,...S,C.muted,2,[5,5]);
-  d.arrow(x,y,...S,C.muted,3);d.arrow(x,y,...U,C.blue,4);d.arrow(x,y,...V,C.orange,4);d.arrow(x,y,...Z,C.purple,4);
-  if(q.net!==0){d.line(...S,...R,C.green,1.8,[4,5]);d.line(x,y,...R,C.green,3,[6,5]);d.circle(...R,4,C.green);}
+  const q=fourForceBalance(p),x=300,y=201,k=7;
+  const ar=x+k*q.f1,bu=y-k*q.f2,cl=x-k*q.f3,dd=y+k*q.f4;
+  d.text(x,25,q.balanced?'つり合っている':'つり合っていない',q.balanced?C.green:C.orange,24,'center');
+  d.line(45,y,555,y,C.grid,1.5);d.line(x,42,x,364,C.grid,1.5);
+  // A single constant scale applies to all four forces, both pair sums and the total.
+  d.line(ar,y,ar,bu,C.blue,1.3,[4,6]);d.line(x,bu,ar,bu,C.blue,1.3,[4,6]);
+  d.line(cl,y,cl,dd,C.purple,1.3,[4,6]);d.line(x,dd,cl,dd,C.purple,1.3,[4,6]);
+  function dashedArrow(u,v,c,sw){
+   const len=Math.hypot(u-x,v-y);
+   if(len<1e-9)return;
+   const a=Math.atan2(v-y,u-x),h=Math.min(12,len*.6);
+   d.line(x,y,u,v,c,sw,[7,5]);
+   d.line(u-h*Math.cos(a-.5),v-h*Math.sin(a-.5),u,v,c,sw);
+   d.line(u,v,u-h*Math.cos(a+.5),v-h*Math.sin(a+.5),c,sw);
+  }
+  dashedArrow(ar,bu,C.blue,2.5);dashedArrow(cl,dd,C.purple,2.5);
+  d.arrow(x,y,ar,y,C.blue,4);d.arrow(x,y,x,bu,C.orange,4);
+  d.arrow(x,y,cl,y,C.purple,4);d.arrow(x,y,x,dd,C.purple,4);
+  if(!q.balanced){
+   const rx=x+k*q.fx,ry=y-k*q.fy;
+   dashedArrow(rx,ry,C.green,3.5);d.circle(rx,ry,3.5,C.green);
+  }
   d.circle(x,y,4,C.ink);
-  d.text(300,370,'F₁ + F₂ の大きさ '+fmt(q.required)+' N',C.muted,19,'center');
+  d.text(558,y-17,'F₁',C.blue,22,'right');d.text(x+18,51,'F₂',C.orange,22);
+  d.text(42,y-17,'F₃',C.purple,22);d.text(x+18,353,'F₄',C.purple,22);
+  d.arrow(35,402,35+10*k,402,C.muted,2.5);
+  d.text(117,402,'10 N（共通縮尺）',C.muted,19);
+  d.text(566,402,'合力 '+fmt(q.net,3)+' N',C.green,21,'right');
  },
- p=>{const q=threeForceBalance(p);return[m('F₁＋F₂の大きさ',q.required,'N'),m('つり合いに必要なF₃',q.required,'N'),m('必要なF₃の向き',q.angle===null?'向きなし':q.angle,q.angle===null?'':'°',3),m('合力の大きさ',q.net,'N',4),m('合力のx成分',clean(q.r.x),'N',4),m('合力のy成分',clean(q.r.y),'N',4)]},
- ['3力が同じ作用点に働くと仮定し、右向きを0°として反時計回りに角度を測る。','まずF₁とF₂を合成する。3力がつり合うためには、F₃がこの合力と同じ大きさで逆向きであればよい。','自動設定で必要なF₃を確認し、手動に切り替えて自分で大きさと向きを調整してみよう。必要な力が0なら向きは定まらない。'],[L('F₁',C.blue),L('F₂',C.orange),L('F₁＋F₂',C.muted),L('F₃',C.purple),L('3力の合力（破線）',C.green)]);
-three.simulationLabel='④ 3力のつり合い';
-three.normalize=p=>{if(p.mode==='auto'){const q=threeForceBalance(p);p.f3=Number(q.required.toFixed(9));p.a3=Number((q.angle??0).toFixed(9));}};
-balance.variants=[motion,stacked,three];
+ p=>{const q=fourForceBalance(p);return[m('F₁＋F₂の大きさ',q.r12,'N',3),m('F₃＋F₄の大きさ',q.r34,'N',3),
+  m('水平成分（右向き正）',q.fx,'N',3),m('鉛直成分（上向き正）',q.fy,'N',3),m('全体の合力',q.net,'N',3),m('状態',q.balanced?'つり合っている':'つり合っていない')]},
+ ['4力は同じ作用点に働く。F₁は右、F₂は上、F₃は左、F₄は下を向き、角度は固定する。','まず右向きと上向きの力、次に左向きと下向きの力を合成する。2組の合力が等しい大きさで反対向きになれば、4力はつり合う。','水平方向の合力 Fₓ＝F₁−F₃ と鉛直方向の合力 Fᵧ＝F₂−F₄ が両方0になるように調整しよう。','自動モードではF₃＝F₁、F₄＝F₂となる。手動モードに戻すと、自動で求めた値をそのまま調整できる。','矢印は全て固定縮尺。図中の10 Nの矢印と比較しよう。0 Nの力は方向を持たない。'],[L('F₁（右）',C.blue),L('F₂（上）',C.orange),L('F₃・F₄（左・下）',C.purple),L('F₁＋F₂（破線）',C.blue),L('F₃＋F₄（破線）',C.purple),L('全体の合力（破線）',C.green)]);
+four.simulationLabel='④ 力の合成とつり合い';
+four.canvasHeight=430;
+four.normalize=p=>{if(p.mode==='auto'){p.f3=p.f1;p.f4=p.f2;}};
+balance.variants=[motion,stacked,four];
 export default balance;

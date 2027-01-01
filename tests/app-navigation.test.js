@@ -68,13 +68,22 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
   change('focus','B');nearNumber(metrics()['AがBを押す力（上向き）'],4);
   assert.equal(metrics()['床からの垂直抗力'],undefined);
   change('focus','both');nearNumber(metrics()['注目する物体の重力'],16);
-  tabs[3].emit('click');assert.equal(find('control-f3').disabled,true);assert.equal(find('out-a3').disabled,true);
-  nearNumber(metrics()['つり合いに必要なF₃'],5);
-  nearNumber(metrics()['合力の大きさ'],0);
+  tabs[3].emit('click');assert.equal(tabs[3].textContent,'④ 力の合成とつり合い');
+  assert.equal(find('control-a1'),null);assert.equal(find('control-a2'),null);assert.equal(find('control-a3'),null);
+  assert.equal(find('control-mode').value,'manual');
+  assert.equal(find('control-f3').disabled,false);assert.equal(find('out-f4').disabled,false);
+  nearNumber(metrics()['F₁＋F₂の大きさ'],5);nearNumber(metrics()['F₃＋F₄の大きさ'],5);
+  nearNumber(metrics()['全体の合力'],0);
+  change('f3',0);nearNumber(metrics()['全体の合力'],3);
+  change('f4',0);nearNumber(metrics()['全体の合力'],5);
+  change('mode','auto');nearNumber(metrics()['全体の合力'],0);
+  assert.equal(find('control-f3').disabled,true);assert.equal(find('out-f4').disabled,true);
+  change('f1',20);change('f2',7.5);nearNumber(find('control-f3').value,20);nearNumber(find('control-f4').value,7.5);
+  nearNumber(metrics()['全体の合力'],0);
   change('mode','manual');assert.equal(find('control-f3').disabled,false);
-  change('f3',0);nearNumber(metrics()['合力の大きさ'],5);
-  change('mode','auto');nearNumber(metrics()['合力の大きさ'],0);
-  change('f1',0);change('f2',0);assert.equal(metrics()['必要なF₃の向き'],'向きなし');
+  nearNumber(find('control-f3').value,20);nearNumber(find('control-f4').value,7.5);
+  change('f4',8);nearNumber(metrics()['鉛直成分（上向き正）'],-.5);nearNumber(metrics()['全体の合力'],.5);
+  cls(view,'reset')[0].emit('click');assert.equal(find('control-mode').value,'manual');nearNumber(metrics()['全体の合力'],0);
   tabs[0].emit('click');assert.equal(metrics()['回転の向き'],'時計回り');
   cls(view,'reset')[0].emit('click');assert.equal(metrics()['状態'],'つり合っている');
  }

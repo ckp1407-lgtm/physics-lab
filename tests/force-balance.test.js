@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import lesson,{twoForceBalance,balancedMotion,balanceTrack,stackForces,threeForceBalance} from '../src/lessons/force-balance.js';
+import lesson,{twoForceBalance,balancedMotion,balanceTrack,stackForces,fourForceBalance} from '../src/lessons/force-balance.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' != '+b);
 test('第14講①：合力と作用線、偶力・回転方向',()=>{
  const p={f1:5,f2:5,h1:0,h2:0};
@@ -36,17 +36,30 @@ test('第14講③：積み重ねた物体、注目する系による力の違い
   }
  }
 });
-test('第14講④：3力、直交・消去・角度、手動と自動',()=>{
- const p={f1:3,a1:0,f2:4,a2:90,f3:0,a3:0,mode:'auto'};
- const z=threeForceBalance(p);near(z.required,5);near(z.angle,233.130102354156);near(z.net,0);
- const manual=threeForceBalance({...p,mode:'manual'});near(manual.net,5);
- near(threeForceBalance({...p,mode:'manual',f3:5,a3:z.angle}).net,0);
- assert.equal(threeForceBalance({...p,f1:4,a1:270}).angle,null);
- for(const a1 of [0,90,180,270,360])for(const a2 of [0,90,180,270,360]){
-  const q={...p,f1:10,f2:10,a1,a2};const auto=threeForceBalance(q);
-  near(auto.net,0);assert.ok(auto.required<=20+1e-9);
-  lesson.variants[2].normalize(q);
-  near(threeForceBalance({...q,mode:'manual'}).net,0);
+test('第14講④：4力の合成とつり合い、手動・自動・固定縮尺',()=>{
+ const mode=lesson.variants[2];
+ assert.equal(mode.simulationLabel,'④ 力の合成とつり合い');
+ assert.ok(mode.controls.every(c=>c.options||c.min===0&&c.max===20));
+ const base={f1:3,f2:4,f3:3,f4:4,mode:'manual'};
+ const q=fourForceBalance(base);near(q.r12,5);near(q.r34,5);near(q.net,0);assert.equal(q.balanced,true);
+ const p={...base,f3:0,f4:0};near(fourForceBalance(p).net,5);
+ const all=[0,.1,3,4,10,19.9,20];
+ for(const f1 of all)for(const f2 of all)for(const f3 of all)for(const f4 of all){
+  const vals={f1,f2,f3,f4,mode:'manual'},z=fourForceBalance(vals);
+  near(z.fx,f1-f3);near(z.fy,f2-f4);near(z.net,Math.hypot(f1-f3,f2-f4));assert.equal(z.balanced,f1===f3&&f2===f4);
+  near(z.r12,Math.hypot(f1,f2));near(z.r34,Math.hypot(f3,f4));
+  const actual=[],lines=[],d={arrow:(...args)=>actual.push(args),line:(...args)=>lines.push(args),text(){},circle(){}};
+  mode.draw(d,vals);
+  const [right,up,left,down,scale]=actual;
+  near(scale[2]-scale[0],70);
+  for(const [i,dx,dy] of [[0,f1*7,0],[1,0,-f2*7],[2,-f3*7,0],[3,0,f4*7]]){
+   const a=actual[i];near(a[0],300);near(a[1],201);near(a[2]-a[0],dx);near(a[3]-a[1],dy);
+  }
+  const sums=[[300,201,300+7*f1,201-7*f2],[300,201,300-7*f3,201+7*f4],[300,201,300+7*z.fx,201-7*z.fy]];
+  for(const sum of sums)if(Math.hypot(sum[2]-sum[0],sum[3]-sum[1])>1e-9)
+   assert.ok(lines.some(l=>l[6]?.length&&sum.every((v,i)=>Math.abs(v-l[i])<1e-8)));
+  const auto={...vals,mode:'auto'};near(fourForceBalance(auto).net,0);mode.normalize(auto);
+  assert.equal(auto.f3,f1);assert.equal(auto.f4,f2);near(fourForceBalance({...auto,mode:'manual'}).net,0);
  }
 });
 test('第14講③：全2700整数荷重・着目条件で同じ矢印縮尺・作用点を維持する',()=>{
