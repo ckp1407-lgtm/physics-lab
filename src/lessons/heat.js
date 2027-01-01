@@ -1,7 +1,7 @@
 import {equilibrium,fmt,clamp} from '../physics.js';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
-import {absoluteZero} from './absolute-zero.js?v=0.15.0';
+import {absoluteZero} from './absolute-zero.js?v=0.16.0';
 const materials=[['water','水 (4.2)'],['oil','油（例：2.0）'],['iron','鉄 (0.45)'],['aluminum','アルミニウム (0.90)']];
 const heat={water:4.2,oil:2,iron:.45,aluminum:.90};
 const mass=(id,label,v)=>s(id,label,50,500,10,v,'g');

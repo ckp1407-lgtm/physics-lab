@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {KELVIN_OFFSET,gasVolumeState,volumeChamber,volumeParticleBounds,createGasParticles} from '../src/gas-particles.js';
 import {C} from '../src/draw.js';
-import {absoluteZero,drawVolumeGraph,drawVolumeParticles} from '../src/lessons/absolute-zero.js';
+import {absoluteZero,pressureTemperature,drawVolumeGraph,drawVolumeParticles} from '../src/lessons/absolute-zero.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
 const ref=-KELVIN_OFFSET;
 function capture(draw,params,ps){
@@ -13,7 +13,8 @@ function capture(draw,params,ps){
 test('V-T has only the two approved controls, exact 0 K lower endpoint and no mock data',()=>{
  assert.deepEqual(absoluteZero.controls.map(c=>c.id),['v0','obsTemp']);
  const t=absoluteZero.controls[1];assert.equal(t.min,ref);assert.equal(t.max,100);
- near((0-t.min)/t.step,Math.round((0-t.min)/t.step));near((t.max-t.min)/t.step,Math.round((t.max-t.min)/t.step));
+ assert.equal(t.step,1);assert.equal(t.stepOrigin,0);assert.deepEqual(t.presets,[ref,-100,-50,0,50,100]);
+ const p=pressureTemperature.controls[1];assert.equal(p.min,ref);assert.equal(p.step,1);assert.equal(p.stepOrigin,0);assert.deepEqual(p.presets,t.presets);
  assert.equal(absoluteZero.comparison,undefined);
 });
 test('V-T at 0 K: zero volume, collapsed piston, particle number remains a parameter',()=>{

@@ -10,6 +10,7 @@ class Element {
  replaceChildren(...nodes){this.children=[...nodes]}
  setAttribute(k,v){this.attributes[k]=String(v)}
  removeAttribute(k){delete this.attributes[k]}
+ querySelectorAll(q){return findAll(this,n=>q.startsWith('.')&&n.className.split(' ').includes(q.slice(1)))}
  addEventListener(k,fn){this.handlers[k]=fn}
  emit(k){this.handlers[k]?.()}
  focus(){}
@@ -109,7 +110,7 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  for(const id of [19,20]){
   location.hash='#'+id;events.hashchange();
   const surf=find('control-surface'),muS=find('control-muS'),muK=find('control-muK');
-  assert.equal(surf.value,'smooth');assert.equal(muS.disabled,true);assert.equal(muK.disabled,true);
+  assert.equal(surf.value,'smooth');assert.equal(muS.disabled,true);assert.equal(muK.disabled,true);assert.equal(find('out-muS').disabled,true);assert.equal(find('out-muK').disabled,true);
   nearNumber(metrics()[id===19?'加速度（右向き正）':'共通の加速度'],4);
   change('surface','rough');
   assert.equal(muS.disabled,false);assert.equal(muK.disabled,false);
@@ -313,7 +314,11 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  assert.equal(find('comparison-rows'),null);
  for(const id of ['range','count','error','stage'])assert.equal(find('control-'+id),null);
  nearNumber(find('control-obsTemp').min,-273.15);nearNumber(find('control-obsTemp').max,100);
- nearNumber(find('control-obsTemp').step,.05);
+ assert.equal(find('control-obsTemp').step,'any');
+ const exact=(id,val)=>{const input=find('out-'+id);input.value=String(val);input.emit('input');input.emit('change')};
+ exact('obsTemp',-100.25);nearNumber(find('control-obsTemp').value,-100.25);nearNumber(metrics()['絶対温度 T'],172.90);
+ change('obsTemp',-99.7);nearNumber(find('control-obsTemp').value,-100);nearNumber(find('out-obsTemp').value,-100);
+ cls(view,'parameter-preset').find(b=>b.dataset.preset==='0').emit('click');nearNumber(find('out-obsTemp').value,0);
  nearNumber(metrics()['絶対零度（理想気体の外挿）'],-273.15);
  nearNumber(metrics()['絶対温度 T'],273.15);
  assert.equal(find('control-p0'),null);
@@ -336,6 +341,9 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  assert.equal(find('comparison-rows'),null);assert.equal(find('control-v0'),null);
  assert.equal(frames.size,1);
  nearNumber(metrics()['粒子数（模式）'],20);nearNumber(metrics()['絶対温度 T'],293.15);
+ exact('t',-273.15);nearNumber(metrics()['絶対温度 T'],0);nearNumber(metrics()['現在の絶対圧力 P'],0);
+ exact('t',-300);nearNumber(find('out-t').value,-273.15);
+ change('t',20);
  change('p0',50);nearNumber(metrics()['粒子数（模式）'],10);
  change('p0',150);nearNumber(metrics()['粒子数（模式）'],30);
  change('t',100);nearNumber(metrics()['粒子数（模式）'],30);
@@ -351,6 +359,21 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#26']);
  q.value='動滑車';q.emit('input');
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#23']);
+ // All 27 lectures and all variant modes have one editable number field per range.
+ for(let id=13;id<=39;id++){
+  location.hash='#'+id;events.hashchange();
+  const choices=cls(view,'simulation-choice');
+  for(let i=0;i<Math.max(1,choices.length);i++){
+   if(i>0)choices[i].emit('click');
+   const ranges=findAll(view,n=>n.type==='range');
+   for(const r of ranges){
+    const n=find('out-'+r.dataset.key);
+    assert.equal(n.type,'number');assert.equal(n.disabled,r.disabled);
+    nearNumber(n.min,r.min);nearNumber(n.max,r.max);nearNumber(n.value,r.value);
+   }
+  }
+ }
+ location.hash='#home';events.hashchange();
  function nearNumber(a,b){assert.ok(Math.abs(Number(a)-b)<1e-8,`${a} != ${b}`)}
 
 });

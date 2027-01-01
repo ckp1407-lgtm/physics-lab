@@ -1,9 +1,10 @@
 import mechanics from './lessons/mechanics.js?v=0.8.0';
 import energy from './lessons/energy.js?v=0.13.0';
-import heat from './lessons/heat.js?v=0.15.0';
+import heat from './lessons/heat.js?v=0.16.0';
 import waves from './lessons/waves.js';
 import {Draw} from './draw.js?v=0.10.0';
 import {fmt,clamp} from './physics.js';
+import {normalizeNumber,sliderValue,keyboardValue} from './numeric-control.js?v=0.16.0';
 import {lessonIdFromHash,filterLessons,groupLessons} from './navigation.js?v=0.9.0';
 import {installPullRefresh} from './pull-refresh.js?v=0.4.1';
 const lessons=[...mechanics,...energy,...heat,...waves];
@@ -80,21 +81,63 @@ function renderHome(view){
 function controlMax(c){
  return c.maxFor?c.maxFor(values):active.animation?.key===c.id&&active.animation.maxFor?active.animation.maxFor(values):c.max;
 }
+function applyControl(c,value){
+ if(c.disabledWhen?.(values))return;
+ if(Object.is(values[c.id],value))return;
+ const animation=active.animation;
+ if(playing&&(animation?.key===c.id||animation?.restartOnParameterChange))stop();
+ values[c.id]=value;
+ if(animation?.restartOnParameterChange&&animation.key!==c.id)values[animation.key]=active.controls.find(x=>x.id===animation.key).min;
+ refresh();
+}
 function control(c){
  let w=el('div','control'),line=el('div','control-line'),label=el('label','',c.label);label.htmlFor='control-'+c.id;
  line.append(label);
  const field=c.options?el('select'):el('input');field.id='control-'+c.id;field.dataset.key=c.id;
  if(c.options){for(const [v,l] of c.options){let opt=el('option','',l);opt.value=v;field.append(opt)}}
- else{const out=el('output','',fmt(values[c.id],3)+(c.unit?' '+c.unit:''));out.id='out-'+c.id;out.htmlFor=field.id;line.append(out);field.type='range';field.min=c.min;field.max=controlMax(c);field.step=c.step;field.setAttribute('aria-label',c.label);}
+ else{
+  const entry=el('div','number-entry'),number=el('input','number-field');
+  number.id='out-'+c.id;number.type='number';number.inputMode=c.min<0?'text':'decimal';number.step='any';number.min=c.min;number.max=controlMax(c);
+  number.setAttribute('aria-label',c.label+'（数値入力）');number.value=String(values[c.id]);
+  entry.append(number);if(c.unit)entry.append(el('span','number-unit',c.unit));line.append(entry);
+  field.type='range';field.min=c.min;field.max=controlMax(c);
+  // Any is necessary for faithfully positioning the thumb at a typed off-grid value.
+  // The input handler retains the original step increments for gestures.
+  field.step='any';field.setAttribute('aria-label',c.label+'（スライダー）');
+  let dirty=false;
+  const commit=(final=false)=>{
+   if(c.disabledWhen?.(values))return;
+   if(final&&!dirty){number.value=String(values[c.id]);number.removeAttribute('aria-invalid');return}
+   const max=controlMax(c),n=normalizeNumber(number.value,c.min,max);
+   const valid=n!==null&&Number(number.value)===n;
+   if(!final&&!valid){number.setAttribute('aria-invalid','true');return}
+   number.removeAttribute('aria-invalid');
+   if(n!==null)applyControl(c,n);
+   if(final){dirty=false;number.value=String(values[c.id]);refresh()}
+  };
+  number.addEventListener('focus',()=>{if(playing&&active.animation?.key===c.id){stop();number.value=String(values[c.id])}});
+  number.addEventListener('input',()=>{dirty=true;commit(false)});
+  number.addEventListener('change',()=>commit(true));
+  number.addEventListener('blur',()=>commit(true));
+  number.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit(true);number.blur()}});
+  field.addEventListener('keydown',e=>{
+   const next=keyboardValue(values[c.id],c,controlMax(c),e.key);
+   if(next===null||c.disabledWhen?.(values))return;
+   e.preventDefault();applyControl(c,next);
+  });
+ }
  field.value=values[c.id];field.addEventListener('input',()=>{
-  if(c.disabledWhen?.(values))return;
-  const animation=active.animation;
-  if(playing&&(animation?.key===c.id||animation?.restartOnParameterChange))stop();
-  values[c.id]=c.options?field.value:Number(field.value);
-  if(animation?.restartOnParameterChange&&animation.key!==c.id)values[animation.key]=active.controls.find(x=>x.id===animation.key).min;
-  refresh();
+  if(c.options)applyControl(c,field.value);
+  else {applyControl(c,sliderValue(field.value,c,controlMax(c)));refresh()}
  });
- w.append(line,field);if(!c.options){let limits=el('div','limit');const upper=el('span','',fmt(controlMax(c),3)+(c.unit?' '+c.unit:''));upper.id='limit-'+c.id;limits.append(el('span','',fmt(c.min,3)),upper);w.append(limits)}
+ w.append(line,field);if(!c.options){
+  let limits=el('div','limit');const upper=el('span','',fmt(controlMax(c),3)+(c.unit?' '+c.unit:''));upper.id='limit-'+c.id;limits.append(el('span','',fmt(c.min,3)),upper);w.append(limits);
+  if(c.presets){
+   const group=el('div','parameter-presets');group.setAttribute('role','group');group.setAttribute('aria-label',c.label+'のクイック設定');
+   for(const value of c.presets){const b=el('button','parameter-preset',fmt(value,2)+(c.unit?' '+c.unit:''));b.type='button';b.dataset.preset=String(value);b.setAttribute('aria-pressed',String(value===values[c.id]));b.addEventListener('click',()=>applyControl(c,value));group.append(b)}
+   w.append(group);
+  }
+ }
  return w;
 }
 function refresh(){
@@ -112,7 +155,16 @@ function refresh(){
    const limit=$('limit-'+c.id);if(limit)limit.textContent=fmt(max,3)+(c.unit?' '+c.unit:'');
   }
   if(input&&String(input.value)!==String(values[c.id]))input.value=values[c.id];
-  if(out)out.textContent=fmt(values[c.id],3)+(c.unit?' '+c.unit:'');
+  if(out){
+   out.disabled=Boolean(c.disabledWhen?.(values));out.min=c.min;out.max=controlMax(c);
+   if(document.activeElement!==out||out.disabled){
+    out.value=String(playing&&active.animation?.key===c.id?Number(values[c.id].toFixed(3)):values[c.id]);out.removeAttribute('aria-invalid');
+   }
+  }
+  if(c.presets&&input){
+   const group=input.closest('.control')?.querySelectorAll?.('.parameter-preset')||[];
+   for(const b of group){b.setAttribute('aria-pressed',String(Number(b.dataset.preset)===values[c.id]));b.disabled=input.disabled}
+  }
   if(input&&c.options===undefined)input.setAttribute('aria-valuetext',fmt(values[c.id],3)+(c.unit?' '+c.unit:''));
  }
  // Only controls relevant to the selected simulation mode are shown.
@@ -203,7 +255,7 @@ function renderLab(host,mode,states){
  host.replaceChildren();active=mode;
  values=states.get(active)||initialValues(active);states.set(active,values);
  const formula=el('div','formula-strip');for(const f of active.formula)formula.append(el('span','',f));host.append(formula);
- const card=el('section','lab-panel'),head=el('div','lab-header'),h=el('div');h.append(el('h2','',active===current?'シミュレーション':active.title),el('p','',active===current?'パラメータを動かして変化を確認':active.subtitle));let reset=el('button','reset','初期値に戻す');reset.type='button';reset.addEventListener('click',()=>{stop();values=initialValues(active);states.set(active,values);if(active.liveMotion)motionState=active.liveMotion.create();refresh()});head.append(h,reset);card.append(head);
+ const card=el('section','lab-panel'),head=el('div','lab-header'),h=el('div');h.append(el('h2','',active===current?'シミュレーション':active.title),el('p','',active===current?'スライダーまたは数値入力で調整':active.subtitle));let reset=el('button','reset','初期値に戻す');reset.type='button';reset.addEventListener('click',()=>{stop();values=initialValues(active);states.set(active,values);if(active.liveMotion)motionState=active.liveMotion.create();refresh()});head.append(h,reset);card.append(head);
  const body=el('div','lab-body'),viz=el('div','viz');
  if(active.liveMotion){
   // Keep the sliders next to the particle view on small screens.

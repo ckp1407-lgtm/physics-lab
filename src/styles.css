@@ -127,3 +127,17 @@ html.standalone-refresh,html.standalone-refresh body{overscroll-behavior-y:none}
 .lab-body.motion-only .live-motion{max-width:600px;margin-inline:auto}
 .lab-body.motion-only canvas{max-width:600px;margin-inline:auto}
 @media(max-width:650px){.live-controls{padding:10px}.live-title{padding-left:6px}}
+
+/* Exact input lives in the former readout area; minimum touch size on phones. */
+.control-line label{min-width:0;flex:1;overflow-wrap:anywhere}
+.number-entry{display:flex;align-items:center;gap:6px;flex:none;max-width:58%;color:#135d84}
+.control .number-field{width:clamp(75px,22vw,108px);min-width:0;height:44px;padding:7px 8px;border:1px solid #bacfdd;border-radius:8px;background:#fff;color:#135d84;font-size:16px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}
+.number-field::-webkit-inner-spin-button,.number-field::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.number-field[aria-invalid=true]{border-color:#b54336;background:#fff5f3}
+.number-field:disabled{background:#eef1f4;color:#8291a0;cursor:not-allowed}
+.number-unit{font-size:13px;white-space:nowrap;flex:none}
+.parameter-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.parameter-preset{font-size:13px;color:#375c76;background:#fff;border:1px solid #c8d8e3;border-radius:8px;min-height:44px;padding:6px 2px;font-variant-numeric:tabular-nums}
+.parameter-preset[aria-pressed=true]{background:#1d608e;border-color:#1d608e;color:white}
+.parameter-preset:disabled{cursor:not-allowed}
+@media(max-width:360px){.number-entry{gap:4px;max-width:62%}.control .number-field{width:84px;padding:6px}.number-unit{font-size:12px}}
