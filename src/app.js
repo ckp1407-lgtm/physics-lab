@@ -5,6 +5,7 @@ import waves from './lessons/waves.js';
 import {Draw} from './draw.js';
 import {fmt,clamp} from './physics.js';
 import {lessonIdFromHash,filterLessons,groupLessons} from './navigation.js';
+import {installPullRefresh} from './pull-refresh.js?v=0.4.1';
 const lessons=[...mechanics,...energy,...heat,...waves];
 const $=id=>document.getElementById(id);
 let current,active,values,playing=false,frame=0,last=0,canvas=null,controlsEl=null,observer=null;
@@ -175,4 +176,4 @@ function renderLab(host,mode,states){
  let study=el('section','study');study.append(el('h2','','確認してみよう'));const ol=el('ol');for(const a of active.study)ol.append(el('li','',a));study.append(ol);host.append(study);
  observer=new ResizeObserver(()=>refresh());observer.observe(canvas);refresh();
 }
-picker();$('search').addEventListener('input',renderNav);addEventListener('hashchange',render);render();
+installPullRefresh();picker();$('search').addEventListener('input',renderNav);addEventListener('hashchange',render);render();

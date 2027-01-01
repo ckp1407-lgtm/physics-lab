@@ -80,3 +80,14 @@
 .animation-timing .play-row{margin-bottom:9px}
 .animation-timing .control{margin:0}
 @media(max-width:650px){.animation-timing{padding:10px 10px 7px}}
+
+/* Pull-to-refresh in the installed web app; leave normal Safari scrolling alone. */
+html.standalone-refresh,html.standalone-refresh body{overscroll-behavior-y:none}
+.pull-refresh{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:9px;padding:10px 17px;border-radius:24px;background:#fff;color:var(--ink);border:1px solid var(--border);box-shadow:0 3px 18px #12263a26;font-size:14px;font-weight:650}
+.pull-refresh[hidden]{display:none}
+.pull-refresh::before{content:'↓';font-size:18px;line-height:1;color:#3788ac}
+.pull-refresh.is-ready{background:#e2f3f1;color:#176b69}
+.pull-refresh.is-ready::before{content:'↑';color:#176b69}
+.pull-refresh.is-refreshing::before{content:'';width:15px;height:15px;border:2px solid #c7dce4;border-top-color:#176b83;border-radius:50%;animation:pull-refresh-spin .7s linear infinite}
+@keyframes pull-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.pull-refresh.is-refreshing::before{animation:none}}
