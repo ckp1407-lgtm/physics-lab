@@ -212,6 +212,31 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  pulleyTabs[1].emit('click');nearNumber(find('control-m').value,6);nearNumber(find('control-t').value,0);
  cls(view,'reset')[0].emit('click');nearNumber(find('control-m').value,5);
  pulleyTabs[2].emit('click');nearNumber(find('control-m').value,5);nearNumber(find('control-t').max,4);
+ // Lesson 24: two modes, real playback controls, signed work and stop endpoint.
+ location.hash='#24';events.hashchange();
+ const kineticTabs=cls(view,'simulation-choice');
+ assert.deepEqual(kineticTabs.map(b=>b.textContent),['① 運動エネルギーの比較','② 仕事による加速・減速']);
+ nearNumber(metrics()['台車Aの運動エネルギー'],4);nearNumber(metrics()['台車Bの運動エネルギー'],16);
+ nearNumber(metrics()['運動エネルギーの比 B/A'],4);
+ change('t',2);nearNumber(metrics()['台車Aの移動距離'],4);nearNumber(metrics()['台車Bの移動距離'],8);
+ find('play').emit('click');time=performance.now();for(let i=0;i<10;i++)tick(time+=100);
+ assert.ok(Number(find('control-t').value)>2);
+ change('m',4);assert.equal(frames.size,0);nearNumber(find('control-t').value,0);
+ nearNumber(metrics()['運動エネルギーの比 B/A'],8);
+ kineticTabs[1].emit('click');nearNumber(metrics()['初めの運動エネルギー K₀'],16);
+ change('t',1);nearNumber(metrics()['現在の速さ'],6);nearNumber(metrics()['移動距離'],5);
+ nearNumber(metrics()['された仕事 W'],20);nearNumber(metrics()['運動エネルギーの変化 ΔK'],20);
+ change('direction','opposite');nearNumber(find('control-t').value,0);nearNumber(find('control-t').max,2);
+ find('play').emit('click');time=performance.now();for(let i=0;i<30;i++)tick(time+=100);
+ assert.equal(frames.size,0);nearNumber(find('control-t').value,2);
+ nearNumber(metrics()['現在の速さ'],0);nearNumber(metrics()['現在の運動エネルギー K'],0);
+ nearNumber(metrics()['された仕事 W'],-16);assert.equal(metrics()['状態'],'停止');
+ find('play').emit('click');nearNumber(find('control-t').value,0);
+ change('v0',0);assert.equal(frames.size,0);assert.equal(find('play').disabled,true);
+ assert.equal(find('control-t').disabled,true);find('play').emit('click');assert.equal(frames.size,0);
+ change('direction','same');assert.equal(find('play').disabled,false);
+ cls(view,'reset')[0].emit('click');nearNumber(find('control-v0').value,4);
+ kineticTabs[0].emit('click');nearNumber(find('control-m').value,4);
  location.hash='#home';events.hashchange();const q=find('home-search');q.value='動滑車';q.emit('input');
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#23']);
  function nearNumber(a,b){assert.ok(Math.abs(Number(a)-b)<1e-8,`${a} != ${b}`)}

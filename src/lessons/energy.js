@@ -1,6 +1,7 @@
 import {G,rad,clamp,energyK,energyU,springU,fmt} from '../physics.js';
 import {C,L} from '../draw.js';
 import {pulleySimulations} from './pulleys.js?v=0.9.0';
+import {kineticComparison} from './kinetic.js?v=0.10.0';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
 const mslide=(v=2)=>s('m','質量 m',.5,10,.5,v,'kg');
 const waveHeight=p=>p.H;
@@ -19,11 +20,7 @@ sim(23,'仕事の原理','斜面・定滑車・動滑車を使ったときの力
  d.ground(32,y,536);d.path([[x,y],[x+base,y-h],[x+base,y]],C.slate,2.5);const a=x+base*.65,b=y-h*.65;d.ctx.save();d.ctx.translate(a,b);d.ctx.rotate(-t);d.box(-31,-51,62,51,'m');d.ctx.restore();d.arrow(a,b-35,a+Math.cos(t)*75,b-35-Math.sin(t)*75,C.blue,3);d.line(x+base+15,y,x+base+15,y-h,C.green,2);d.text(x+base+24,y-h/2,'h',C.green,18);d.text(300,30,'斜面の長さ '+fmt(len)+' m',C.ink,20,'center');d.text(300,355,'摩擦のない斜面と直接持ち上げる仕事を比較',C.muted,17,'center');},
  p=>[m('必要な力',p.m*G*Math.sin(rad(p.theta)),'N'),m('移動距離',p.h/Math.sin(rad(p.theta)),'m'),m('斜面での仕事',grav(p.m,p.h),'J'),m('直接持ち上げる仕事',grav(p.m,p.h),'J')],
  ['斜面の角度を小さくすると、必要な力と移動距離はどうなる？','同じ高さまで運ぶなら、摩擦を無視した仕事量は変わらない。'],[L('引く力',C.blue),L('高さ',C.green)]),
-sim(24,'運動エネルギー','物体にされた仕事が運動エネルギーの変化になることを確認する。',['K = ½mv²','K − K₀ = W'],
- [mslide(),s('v0','初めの速さ v₀',0,8,.5,2,'m/s'),s('F','進行方向の合力 F',0,30,1,10,'N'),s('x','移動距離 x',0,10,.5,3,'m')],
- (d,p)=>{let K0=energyK(p.m,p.v0),W=p.F*p.x,K=K0+W;d.bars([{label:'はじめ K₀',value:K0,color:C.blue},{label:'された仕事 W',value:W,color:C.orange},{label:'移動後 K',value:K,color:C.green}],70);d.text(300,302,'K = K₀ + W',C.green,25,'center');},
- p=>{const K0=energyK(p.m,p.v0),W=p.F*p.x;return[m('初めの運動エネルギー',K0,'J'),m('された仕事',W,'J'),m('最後の運動エネルギー',K0+W,'J'),m('最後の速さ',Math.sqrt(2*(K0+W)/p.m),'m/s')]},
- ['初速や加える力を変えて、運動後のエネルギーを確認しよう。','速さが2倍になると、運動エネルギーは4倍になる。'],[L('初めのエネルギー',C.blue),L('仕事',C.orange),L('最後のエネルギー',C.green)]),
+kineticComparison,
 sim(25,'重力による位置エネルギー','高さの基準を変えて、位置エネルギーの値と差を比較しよう。',['U = mgh','ΔU = mgΔh'],
  [mslide(),s('h','物体Aの地面からの高さ',0,10,.5,6,'m'),s('h2','物体Bの地面からの高さ',0,10,.5,3,'m'),s('ref','基準面の高さ',0,10,.5,0,'m')],
  (d,p)=>{const Y=h=>330-h*27;d.ground(45,330,510);d.line(40,Y(p.ref),560,Y(p.ref),C.orange,2,[7,5]);d.text(560,Y(p.ref)-15,'基準面 U=0',C.orange,16,'right');d.box(168,Y(p.h)-38,66,38,'A');d.box(365,Y(p.h2)-38,66,38,'B','#d9f1e8');d.line(130,Y(p.ref),130,Y(p.h),C.blue,2);d.line(463,Y(p.ref),463,Y(p.h2),C.green,2);d.text(122,(Y(p.ref)+Y(p.h))/2,fmt(p.h-p.ref)+' m',C.blue,15,'right');d.text(470,(Y(p.ref)+Y(p.h2))/2,fmt(p.h2-p.ref)+' m',C.green,15);},

@@ -1,10 +1,10 @@
 import {fmt,clamp} from './physics.js';
 export const C={ink:'#233b50',muted:'#718599',grid:'#dce5ed',blue:'#2479af',orange:'#d17a2e',green:'#15877d',purple:'#8463a9',red:'#bd4a56',light:'#edf4f8',water:'#e1f3fa',slate:'#6e8498'};
 export class Draw {
- constructor(canvas){
+ constructor(canvas,logicalHeight=400){
   const dpr=Math.min(window.devicePixelRatio||1,2.5),r=canvas.getBoundingClientRect();
   canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));
-  this.canvas=canvas;this.ctx=canvas.getContext('2d');this.W=600;this.H=400;
+  this.canvas=canvas;this.ctx=canvas.getContext('2d');this.W=600;this.H=logicalHeight;
   this.ctx.setTransform(canvas.width/this.W,0,0,canvas.height/this.H,0,0);
   this.ctx.clearRect(0,0,this.W,this.H);this.ctx.lineJoin='round';this.ctx.lineCap='round';
  }

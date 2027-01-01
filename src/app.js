@@ -1,8 +1,8 @@
 import mechanics from './lessons/mechanics.js?v=0.8.0';
-import energy from './lessons/energy.js?v=0.9.0';
+import energy from './lessons/energy.js?v=0.10.0';
 import heat from './lessons/heat.js';
 import waves from './lessons/waves.js';
-import {Draw} from './draw.js';
+import {Draw} from './draw.js?v=0.10.0';
 import {fmt,clamp} from './physics.js';
 import {lessonIdFromHash,filterLessons,groupLessons} from './navigation.js?v=0.9.0';
 import {installPullRefresh} from './pull-refresh.js?v=0.4.1';
@@ -118,6 +118,8 @@ function refresh(){
  // Only controls relevant to the selected simulation mode are shown.
  const visibility={28:{H:values.mode==='track',pos:values.mode==='track',v:values.mode==='rough',mu:values.mode==='rough',distance:values.mode==='rough'},32:{Q:values.mode==='first',W:values.mode==='first',qin:values.mode==='engine',eff:values.mode==='engine'}}[current.id]||{};
  for(const [key,show] of Object.entries(visibility)){const child=$('control-'+key)?.closest('.control');if(child)child.hidden=!show}
+ const play=$('play');
+ if(play&&active.animation){const timing=active.controls.find(c=>c.id===active.animation.key);play.disabled=controlMax(timing)<=timing.min;}
  const compare=$('comparison-rows');
  if(compare&&active.comparison){
   const rows=active.comparison.rows(values),signature=JSON.stringify(rows);
@@ -130,12 +132,13 @@ function refresh(){
  const results=active.readout(values),readouts=$('readouts');readouts.replaceChildren();
  for(const r of results){const node=el('div','metric'),v=el('div','metric-value',r.value);if(r.unit)v.append(el('small','',r.unit));node.append(el('div','metric-label',r.label),v);readouts.append(node)}
  canvas.setAttribute('aria-label',active.title+'のグラフ。'+results.map(r=>r.label+'：'+r.value+' '+r.unit).join('、'));
- if(canvas.getBoundingClientRect().width>0)active.draw(new Draw(canvas),values);
+ if(canvas.getBoundingClientRect().width>0)active.draw(new Draw(canvas,active.canvasHeight||400),values);
 }
 function stop(){playing=false;cancelAnimationFrame(frame);const b=$('play');if(b){b.textContent='再生';b.setAttribute('aria-pressed','false')}}
 function toggle(){
  if(playing){stop();return}
  const animation=active.animation,key=animation.key,ctrl=active.controls.find(c=>c.id===key);
+ if(controlMax(ctrl)<=ctrl.min)return;
  if(animation.restartAtEnd&&values[key]>=controlMax(ctrl)){values[key]=ctrl.min;refresh()}
  playing=true;last=performance.now();$('play').textContent='一時停止';$('play').setAttribute('aria-pressed','true');
  let shown=0;
@@ -182,7 +185,7 @@ function renderLab(host,mode,states){
  values=states.get(active)||initialValues(active);states.set(active,values);
  const formula=el('div','formula-strip');for(const f of active.formula)formula.append(el('span','',f));host.append(formula);
  const card=el('section','lab-panel'),head=el('div','lab-header'),h=el('div');h.append(el('h2','',active===current?'シミュレーション':active.title),el('p','',active===current?'パラメータを動かして変化を確認':active.subtitle));let reset=el('button','reset','初期値に戻す');reset.type='button';reset.addEventListener('click',()=>{stop();values=initialValues(active);states.set(active,values);refresh()});head.append(h,reset);card.append(head);
- const body=el('div','lab-body'),viz=el('div','viz');canvas=el('canvas');canvas.setAttribute('role','img');viz.append(canvas);
+ const body=el('div','lab-body'),viz=el('div','viz');canvas=el('canvas');if(active.canvasHeight){canvas.style.aspectRatio='600 / '+active.canvasHeight;canvas.style.minHeight='0';canvas.style.maxHeight='none';}canvas.setAttribute('role','img');viz.append(canvas);
  const legend=el('div','legend');for(const item of active.legend){let t=el('span'),dot=el('span','dot');dot.style.background=item.color;t.append(dot,document.createTextNode(item.name));legend.append(t)}viz.append(legend);body.append(viz);
  controlsEl=el('div','controls');controlsEl.append(el('h3','','パラメータ'));
  if(active.animation){const row=el('div','play-row'),play=el('button','','再生'),rewind=el('button','','最初から');play.id='play';play.setAttribute('aria-pressed','false');play.addEventListener('click',toggle);rewind.addEventListener('click',()=>{stop();values[active.animation.key]=active.controls.find(c=>c.id===active.animation.key).min;refresh()});row.append(play,rewind);
