@@ -1,17 +1,14 @@
 import {equilibrium,fmt,clamp} from '../physics.js';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
+import {absoluteZero} from './absolute-zero.js?v=0.14.0';
 const materials=[['water','水 (4.2)'],['oil','油（例：2.0）'],['iron','鉄 (0.45)'],['aluminum','アルミニウム (0.90)']];
 const heat={water:4.2,oil:2,iron:.45,aluminum:.90};
 const mass=(id,label,v)=>s(id,label,50,500,10,v,'g');
 const T=(id,label,min,max,v)=>s(id,label,min,max,1,v,'℃');
 function thermometer(d,x,y,temp,min=0,max=100){d.rect(x-9,y,18,170,'#f7fafb',C.slate);let f=clamp((temp-min)/(max-min),0,1);d.rect(x-4,y+170-170*f,8,170*f,'#d76d48',null);d.circle(x,y+176,14,'#d76d48',C.slate);d.text(x,y+210,fmt(temp)+' ℃',C.ink,17,'center');}
 export default group('熱',[
-sim(29,'熱と温度','一定体積における気体の圧力と温度の関係を外挿し、絶対零度を考えよう。',['T [K] = t [℃] + 273','P ∝ T（一定体積の理想気体）'],
- [s('t','セ氏温度 t',-273,150,1,20,'℃'),s('p0','0℃での気体の圧力',50,150,5,100,'kPa')],
- (d,p)=>{const g=d.graph({xmin:-273,xmax:150,ymin:0,ymax:Math.ceil(p.p0*423/273/20)*20,xlabel:'セ氏温度 t [℃]',ylabel:'気体の圧力 [kPa]',xticks:3,yticks:4});g.series(x=>p.p0*(x+273)/273,C.blue,[5,5],-273,0);g.series(x=>p.p0*(x+273)/273,C.blue,[],0,150);d.circle(g.X(p.t),g.Y(p.p0*(p.t+273)/273),6,C.orange);d.text(g.X(-273)+8,g.Y(0)-18,'−273℃',C.green,17);d.text(g.X(p.t),Math.max(g.top+16,g.Y(p.p0*(p.t+273)/273)-18),fmt(p.t)+'℃',C.orange,16,'center');},
- p=>[m('絶対温度',p.t+273,'K'),m('気体の圧力',p.p0*(p.t+273)/273,'kPa')],
- ['温度を下げると圧力が0に向かうことを確認しよう。','破線は理想気体の直線を外挿したもの。実際の気体は低温で液化などを起こし、絶対零度までこの実験を継続できるわけではない。'],[L('理想気体の関係',C.blue),L('選択した温度',C.orange)]),
+absoluteZero,
 sim(30,'熱容量と比熱','物質の種類・質量・与える熱量を変えて温度変化を比較しよう。',['Q = mcΔT','C = mc'],
  [o('type','物質',materials),mass('m','質量 m',100),s('Q','与える熱量 Q',0,3000,100,1000,'J'),T('t','初めの温度',10,30,20)],
  (d,p)=>{let c=heat[p.type],dt=p.Q/(p.m*c);let g=d.graph({xmax:3000,ymin:0,ymax:Math.max(20,Math.ceil(3000/(p.m*c)/20)*20),xlabel:'熱量 Q [J]',ylabel:'温度上昇 ΔT [K]',yticks:4,xticks:3});g.series(x=>x/(p.m*c),C.blue);g.series(x=>x/(p.m*4.2),C.green,[5,4]);d.circle(g.X(p.Q),g.Y(dt),6,C.orange);},

@@ -114,3 +114,16 @@ html.standalone-refresh,html.standalone-refresh body{overscroll-behavior-y:none}
 .metric-section .readouts{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));border-top:0}
 .metric-section .metric{border-bottom:1px solid var(--border)}
 @media(max-width:650px){.metric-section-title{padding:12px 14px 8px;font-size:14px}.metric-section .readouts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Animated particles and their controls sit together above the analytical graph. */
+.live-motion{border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:13px}
+.live-title{font-size:14px;font-weight:650;color:#4b6479;margin:0 0 5px}
+.live-controls{background:#f4f8fb;border:1px solid #dbe5ed;border-radius:11px;padding:12px 14px}
+.live-controls .play-row{margin:0 0 12px}
+.live-controls .control{margin:0 0 12px}
+.live-controls .control:last-child{margin:0}
+.lab-body.motion-only{grid-template-columns:minmax(0,1fr)}
+.lab-body.motion-only .viz{border-right:0;border-bottom:0}
+.lab-body.motion-only .live-motion{max-width:600px;margin-inline:auto}
+.lab-body.motion-only canvas{max-width:600px;margin-inline:auto}
+@media(max-width:650px){.live-controls{padding:10px}.live-title{padding-left:6px}}

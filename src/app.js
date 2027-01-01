@@ -1,6 +1,6 @@
 import mechanics from './lessons/mechanics.js?v=0.8.0';
 import energy from './lessons/energy.js?v=0.13.0';
-import heat from './lessons/heat.js';
+import heat from './lessons/heat.js?v=0.14.0';
 import waves from './lessons/waves.js';
 import {Draw} from './draw.js?v=0.10.0';
 import {fmt,clamp} from './physics.js';
@@ -8,7 +8,7 @@ import {lessonIdFromHash,filterLessons,groupLessons} from './navigation.js?v=0.9
 import {installPullRefresh} from './pull-refresh.js?v=0.4.1';
 const lessons=[...mechanics,...energy,...heat,...waves];
 const $=id=>document.getElementById(id);
-let current,active,values,playing=false,frame=0,last=0,canvas=null,controlsEl=null,observer=null;
+let current,active,values,playing=false,frame=0,last=0,canvas=null,controlsEl=null,observer=null,motionCanvas=null,motionState=null;
 const initialValues=lesson=>Object.fromEntries(lesson.controls.map(c=>[c.id,c.value]));
 function lessonId(){return lessonIdFromHash(location.hash,lessons);}
 let homeGroup='',homeQuery='';
@@ -142,10 +142,20 @@ function refresh(){
  }else for(const r of results)readouts.append(metricNode(r));
  canvas.setAttribute('aria-label',active.title+'のグラフ。'+results.map(r=>r.label+'：'+r.value+' '+r.unit).join('、'));
  if(canvas.getBoundingClientRect().width>0)active.draw(new Draw(canvas,active.canvasHeight||400),values);
+ if(motionCanvas){motionCanvas.setAttribute('aria-label',active.liveMotion.caption+'。'+results.map(r=>r.label+'：'+r.value+' '+r.unit).join('、'));drawLiveMotion()}
+}
+function drawLiveMotion(){
+ if(motionCanvas?.getBoundingClientRect().width>0)active.liveMotion.draw(new Draw(motionCanvas,active.liveMotion.height),values,motionState);
 }
 function stop(){playing=false;cancelAnimationFrame(frame);const b=$('play');if(b){b.textContent='再生';b.setAttribute('aria-pressed','false')}}
 function toggle(){
  if(playing){stop();return}
+ if(active.liveMotion){
+  playing=true;last=performance.now();$('play').textContent='一時停止';$('play').setAttribute('aria-pressed','true');
+  const tick=now=>{if(!playing)return;const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
+   active.liveMotion.step(motionState,values,dt);drawLiveMotion();frame=requestAnimationFrame(tick)};
+  frame=requestAnimationFrame(tick);return;
+ }
  const animation=active.animation,key=animation.key,ctrl=active.controls.find(c=>c.id===key);
  if(controlMax(ctrl)<=ctrl.min)return;
  if(animation.restartAtEnd&&values[key]>=controlMax(ctrl)){values[key]=ctrl.min;refresh()}
@@ -158,7 +168,7 @@ function toggle(){
  frame=requestAnimationFrame(tick);
 }
 function render(){
- stop();observer?.disconnect();observer=null;canvas=null;controlsEl=null;active=null;current=lessons.find(l=>l.id===lessonId())||null;
+ stop();observer?.disconnect();observer=null;canvas=null;controlsEl=null;motionCanvas=null;motionState=null;active=null;current=lessons.find(l=>l.id===lessonId())||null;
  const view=$('lesson-view');view.replaceChildren();renderNav();
  $('main').classList.toggle('is-home',!current);$('lesson-picker').value=current?String(current.id):'home';
  if(!current){values=null;document.title='物理ラボ';$('home-link').setAttribute('aria-current','page');renderHome(view);window.scrollTo({top:0,behavior:'auto'});return;}
@@ -189,26 +199,43 @@ function render(){
  window.scrollTo({top:0,behavior:'auto'});
 }
 function renderLab(host,mode,states){
- stop();observer?.disconnect();observer=null;canvas=null;controlsEl=null;
+ stop();observer?.disconnect();observer=null;canvas=null;controlsEl=null;motionCanvas=null;motionState=null;
  host.replaceChildren();active=mode;
  values=states.get(active)||initialValues(active);states.set(active,values);
  const formula=el('div','formula-strip');for(const f of active.formula)formula.append(el('span','',f));host.append(formula);
- const card=el('section','lab-panel'),head=el('div','lab-header'),h=el('div');h.append(el('h2','',active===current?'シミュレーション':active.title),el('p','',active===current?'パラメータを動かして変化を確認':active.subtitle));let reset=el('button','reset','初期値に戻す');reset.type='button';reset.addEventListener('click',()=>{stop();values=initialValues(active);states.set(active,values);refresh()});head.append(h,reset);card.append(head);
- const body=el('div','lab-body'),viz=el('div','viz');canvas=el('canvas');if(active.canvasHeight){canvas.style.aspectRatio='600 / '+active.canvasHeight;canvas.style.minHeight='0';canvas.style.maxHeight='none';}canvas.setAttribute('role','img');viz.append(canvas);
+ const card=el('section','lab-panel'),head=el('div','lab-header'),h=el('div');h.append(el('h2','',active===current?'シミュレーション':active.title),el('p','',active===current?'パラメータを動かして変化を確認':active.subtitle));let reset=el('button','reset','初期値に戻す');reset.type='button';reset.addEventListener('click',()=>{stop();values=initialValues(active);states.set(active,values);if(active.liveMotion)motionState=active.liveMotion.create();refresh()});head.append(h,reset);card.append(head);
+ const body=el('div','lab-body'),viz=el('div','viz');
+ if(active.liveMotion){
+  // Keep the sliders next to the particle view on small screens.
+  const live=el('section','live-motion');
+  live.append(el('h3','live-title',active.liveMotion.caption));
+  motionCanvas=el('canvas');motionCanvas.style.aspectRatio='600 / '+active.liveMotion.height;motionCanvas.style.minHeight='0';motionCanvas.style.maxHeight='none';motionCanvas.setAttribute('role','img');live.append(motionCanvas);
+  motionState=active.liveMotion.create();
+  const c=el('div','live-controls'),row=el('div','play-row'),play=el('button','','再生');
+  play.id='play';play.type='button';play.setAttribute('aria-pressed','false');play.addEventListener('click',toggle);
+  row.append(play);c.append(row);
+  for(const param of active.controls.filter(x=>active.liveMotion.controls.includes(x.id)))c.append(control(param));
+  live.append(c);viz.append(live);
+ }
+ canvas=el('canvas');if(active.canvasHeight){canvas.style.aspectRatio='600 / '+active.canvasHeight;canvas.style.minHeight='0';canvas.style.maxHeight='none';}canvas.setAttribute('role','img');viz.append(canvas);
  const legend=el('div','legend');for(const item of active.legend){let t=el('span'),dot=el('span','dot');dot.style.background=item.color;t.append(dot,document.createTextNode(item.name));legend.append(t)}viz.append(legend);body.append(viz);
  controlsEl=el('div','controls');controlsEl.append(el('h3','','パラメータ'));
  if(active.animation){const row=el('div','play-row'),play=el('button','','再生'),rewind=el('button','','最初から');play.id='play';play.setAttribute('aria-pressed','false');play.addEventListener('click',toggle);rewind.addEventListener('click',()=>{stop();values[active.animation.key]=active.controls.find(c=>c.id===active.animation.key).min;refresh()});row.append(play,rewind);
   if(active.animation.nearCanvas){const timing=el('div','animation-timing');timing.append(row,control(active.controls.find(c=>c.id===active.animation.key)));viz.append(timing)}
   else controlsEl.append(row)
  }
- for(const c of active.controls)if(!(active.animation?.nearCanvas&&active.animation.key===c.id))controlsEl.append(control(c));body.append(controlsEl);card.append(body);let read=el('div',active.metricSections?'grouped-readouts':'readouts');read.id='readouts';card.append(read);
+ for(const c of active.controls)if(!(active.animation?.nearCanvas&&active.animation.key===c.id)&&!active.liveMotion?.controls.includes(c.id))controlsEl.append(control(c));
+ if(!active.liveMotion||active.controls.some(c=>!active.liveMotion.controls.includes(c.id)))body.append(controlsEl);
+ else body.classList.toggle('motion-only',true);
+ card.append(body);let read=el('div',active.metricSections?'grouped-readouts':'readouts');read.id='readouts';card.append(read);
  if(active.comparison){
-  const comparison=el('section','simulation-comparison'),table=el('table','comparison-table'),caption=el('caption','','目標到達時の比較'),head=el('thead'),tr=el('tr');
-  for(const label of ['項目',...active.comparison.columns]){const th=el('th','',label);th.setAttribute('scope','col');tr.append(th)}
+  const comparison=el('section','simulation-comparison'),table=el('table','comparison-table'),caption=el('caption','',active.comparison.caption||'目標到達時の比較'),head=el('thead'),tr=el('tr');
+  for(const label of [active.comparison.firstColumn||'項目',...active.comparison.columns]){const th=el('th','',label);th.setAttribute('scope','col');tr.append(th)}
   head.append(tr);const body=el('tbody');body.id='comparison-rows';table.append(caption,head,body);comparison.append(table);card.append(comparison);
  }
  host.append(card);
  let study=el('section','study');study.append(el('h2','','確認してみよう'));const ol=el('ol');for(const a of active.study)ol.append(el('li','',a));study.append(ol);host.append(study);
- observer=new ResizeObserver(()=>refresh());observer.observe(canvas);refresh();
+ observer=new ResizeObserver(()=>refresh());observer.observe(canvas);if(motionCanvas)observer.observe(motionCanvas);refresh();
+ if(active.liveMotion&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)toggle();
 }
 installPullRefresh();picker();$('search').addEventListener('input',renderNav);addEventListener('hashchange',render);render();
