@@ -1,3 +1,4 @@
+import forceBalanceLesson from './force-balance.js?v=0.21.0';
 import floatingSimulation from './floating.js?v=0.4.0';
 import {G,rad,clamp,vector,add,magnitude,spring,friction,buoyancy,fmt} from '../physics.js';
 import {horizontalAt,coupledAt,inclineAt,motionBounds,MOTION_DURATION} from '../surface-motion.js?v=0.8.0';
@@ -6,7 +7,6 @@ import {slider as s,select as o,metric as m,sim,group} from './common.js';
 const gravity=s('g','重力加速度 g',1.6,9.8,.1,9.8,'m/s²');
 const mass=(v=2)=>s('m','質量 m',.5,10,.5,v,'kg');
 const legends={forces:[L('力₁',C.blue),L('力₂',C.orange),L('合力',C.green)],contact:[L('加えた力',C.blue),L('接触力',C.orange)]};
-const balance=p=>p.f1-p.f2;
 const surfaceControls=()=>[
  o('surface','面の種類',[['smooth','滑らかな面'],['rough','粗い面']]),
  {...s('muS','静止摩擦係数 μ',0,1,.05,.4),disabledWhen:p=>p.surface==='smooth'},
@@ -50,11 +50,7 @@ sim(13,'力の表し方','2つの力を変えて、力の向き・大きさと�
  d.text(28,365,'作用点を原点とした力のベクトル',C.muted,16);},
  p=>{const a=add(vector(p.f1,p.a1),vector(p.f2,p.a2));return[m('合力の大きさ',magnitude(a),'N'),m('x 成分',a.x,'N'),m('y 成分',a.y,'N')]},
  ['力の大きさが同じで逆向きにすると、合力はいくつになる？','2つの力を直角にして、合力とそれぞれの力を比べよう。'],legends.forces),
-sim(14,'力のつり合い','同一直線上の左右の力を調節し、つり合いの条件を確認しよう。',['ΣF = 0'],
- [s('f1','右向きの力',0,20,1,10,'N'),s('f2','左向きの力',0,20,1,10,'N')],
- (d,p)=>{d.ground();d.box(250,198,100,92,'');const k=8,y=244;d.text(300,216,'物体',C.ink,19,'center');d.line(85,y,515,y,C.muted,1,[5,5]);d.arrow(300,y,300+p.f1*k,y,C.blue,4);d.arrow(300,y,300-p.f2*k,y,C.orange,4);d.circle(300,y,3,C.ink);d.text(300,142,Math.abs(balance(p))<.0001?'つり合い：合力 0 N':'つり合っていない',Math.abs(balance(p))<.001?C.green:C.orange,23,'center');const net=balance(p);d.arrow(300,100,300+net*k,100,C.green,4);d.text(300,66,'合力',C.green,16,'center');},
- p=>[m('右向き',p.f1,'N'),m('左向き',p.f2,'N'),m('合力（右を正）',balance(p),'N')],
- ['左右の力の大きさを等しくしてみよう。','2力のつり合いには、大きさが等しく、向きが反対で、作用線が同一直線上にあることが必要。鉛直方向の力はつり合っているとする。'],legends.forces),
+forceBalanceLesson,
 sim(15,'作用・反作用の法則','2つの物体が互いに及ぼす力を比較しよう。',['F(A→B) = −F(B→A)'],
  [s('F','物体間の力',0,20,1,12,'N'),o('mode','力の種類',[['push','押す'],['pull','引き合う']])],
  (d,p)=>{d.ground();const y=235,k=p.F*6,push=p.mode==='push';

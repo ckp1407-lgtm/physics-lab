@@ -49,6 +49,36 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  assert.equal(nodes['lesson-picker'].value,'14');
  assert.equal(document.title,'第14講 力のつり合い | 物理ラボ');
  assert.equal(cls(view,'return-home')[0].href,'#home');
+ // Lesson 14: all four approved variants, with separate saved parameter states.
+ {
+  const tabs=cls(view,'simulation-choice'),find=id=>document.getElementById(id);
+  const change=(id,v)=>{const field=find('control-'+id);field.value=String(v);field.emit('input')};
+  const metrics=()=>Object.fromEntries(cls(view,'metric').map(n=>[n.children[0].textContent,n.children[1].textContent]));
+  assert.equal(tabs.length,4);
+  assert.equal(metrics()['状態'],'つり合っている');
+  change('h1',.25);assert.equal(metrics()['回転の向き'],'時計回り');assert.equal(metrics()['合力（右向き正）'],'0');
+  tabs[1].emit('click');assert.equal(metrics()['状態'],'等速度直線運動');
+  change('t',2);nearNumber(metrics()['変位（右向き正）'],4);
+  change('v0',0);nearNumber(find('control-t').value,0);assert.equal(metrics()['状態'],'静止を続ける');
+  find('play').emit('click');let tm=performance.now();for(let i=0;i<6;i++)tick(tm+=100);
+  assert.ok(Number(find('control-t').value)>0);
+  change('f1',9);assert.equal(frames.size,0);nearNumber(find('control-t').value,0);
+  change('t',2);nearNumber(metrics()['変位（右向き正）'],4);
+  tabs[2].emit('click');nearNumber(metrics()['床からの垂直抗力'],16);
+  change('focus','B');nearNumber(metrics()['AがBを押す力（上向き）'],4);
+  assert.equal(metrics()['床からの垂直抗力'],undefined);
+  change('focus','both');nearNumber(metrics()['注目する物体の重力'],16);
+  tabs[3].emit('click');assert.equal(find('control-f3').disabled,true);assert.equal(find('out-a3').disabled,true);
+  nearNumber(metrics()['つり合いに必要なF₃'],5);
+  nearNumber(metrics()['合力の大きさ'],0);
+  change('mode','manual');assert.equal(find('control-f3').disabled,false);
+  change('f3',0);nearNumber(metrics()['合力の大きさ'],5);
+  change('mode','auto');nearNumber(metrics()['合力の大きさ'],0);
+  change('f1',0);change('f2',0);assert.equal(metrics()['必要なF₃の向き'],'向きなし');
+  tabs[0].emit('click');assert.equal(metrics()['回転の向き'],'時計回り');
+  cls(view,'reset')[0].emit('click');assert.equal(metrics()['状態'],'つり合っている');
+ }
+
  location.hash='#home';events.hashchange();
  assert.equal(cls(view,'home-lesson-card').length,27);
  assert.equal(cls(view,'recent-card')[0].href,'#14');
