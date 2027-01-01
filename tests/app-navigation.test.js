@@ -259,7 +259,35 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  cls(view,'animation-timing')[0].children[0].children[1].emit('click');nearNumber(find('control-t').value,0);
  change('h',0);change('v0',0);assert.equal(find('play').disabled,true);assert.equal(find('control-t').disabled,true);
  nearNumber(metrics()['地面での速さ'],0);cls(view,'reset')[0].emit('click');nearNumber(find('control-h').value,6);
- location.hash='#home';events.hashchange();const q=find('home-search');q.value='動滑車';q.emit('input');
+ // Lesson 26: preserve the horizontal model and animate the vertical spring.
+ location.hash='#26';events.hashchange();
+ const springTabs=cls(view,'simulation-choice');
+ assert.deepEqual(springTabs.map(b=>b.textContent),['① 水平方向のばね','② 鉛直方向のばね']);
+ nearNumber(metrics()['弾性エネルギー'],2);
+ change('x',.3);nearNumber(metrics()['弾性エネルギー'],4.5);
+ springTabs[1].emit('click');
+ assert.deepEqual(cls(view,'metric-section-title').map(n=>n.textContent),['エネルギー','現在の状態（下向き正）','運動の特徴']);
+ nearNumber(metrics()['つり合いの変位'],.2);nearNumber(metrics()['最低点の変位'],.4);nearNumber(metrics()['最大の速さ'],1.4);
+ const springEnd=Number(find('control-t').max);
+ nearNumber(springEnd,6*Math.PI/7);change('t',springEnd/12);
+ nearNumber(metrics()['現在の変位（下向き正）'],.2);nearNumber(metrics()['現在の速度（下向き正）'],1.4);
+ nearNumber(metrics()['重力による位置エネルギー Ug'],-1.96);nearNumber(metrics()['弾性エネルギー Us'],.98);nearNumber(metrics()['運動エネルギー K'],.98);nearNumber(metrics()['力学的エネルギー E = Ug + Us + K'],0);
+ find('play').emit('click');time=performance.now();for(let i=0;i<10;i++)tick(time+=100);
+ assert.ok(Number(find('control-t').value)>springEnd/12);
+ find('play').emit('click');assert.equal(frames.size,0);
+ change('x0',.2);nearNumber(find('control-t').value,0);assert.equal(find('play').disabled,true);assert.equal(find('control-t').disabled,true);
+ nearNumber(metrics()['力学的エネルギー E = Ug + Us + K'],-.98);
+ change('x0',-.4);assert.equal(find('play').disabled,false);nearNumber(metrics()['弾性力（下向き正）'],19.6);
+ change('v0',2);change('direction','up');nearNumber(metrics()['現在の速度（下向き正）'],-2);
+ cls(view,'reset')[0].emit('click');nearNumber(find('control-x0').value,0);
+ find('play').emit('click');time=performance.now();for(let i=0;i<80;i++)tick(time+=100);
+ assert.equal(frames.size,0);nearNumber(find('control-t').value,springEnd);nearNumber(metrics()['力学的エネルギー E = Ug + Us + K'],0);
+ find('play').emit('click');nearNumber(find('control-t').value,0);
+ springTabs[0].emit('click');assert.equal(frames.size,0);nearNumber(find('control-x').value,.3);nearNumber(metrics()['弾性エネルギー'],4.5);
+ springTabs[1].emit('click');assert.equal(find('control-t').disabled,false);
+ location.hash='#home';events.hashchange();const q=find('home-search');q.value='鉛直方向のばね';q.emit('input');
+ assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#26']);
+ q.value='動滑車';q.emit('input');
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#23']);
  function nearNumber(a,b){assert.ok(Math.abs(Number(a)-b)<1e-8,`${a} != ${b}`)}
 

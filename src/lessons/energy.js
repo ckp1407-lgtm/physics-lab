@@ -3,6 +3,7 @@ import {C,L} from '../draw.js';
 import {pulleySimulations} from './pulleys.js?v=0.9.0';
 import {kineticComparison} from './kinetic.js?v=0.10.0';
 import {gravityLesson} from './gravity.js?v=0.11.1';
+import {verticalSpring} from './vertical-spring.js?v=0.12.0';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
 const mslide=(v=2)=>s('m','質量 m',.5,10,.5,v,'kg');
 const waveHeight=p=>p.H;
@@ -23,7 +24,7 @@ sim(23,'仕事の原理','斜面・定滑車・動滑車を使ったときの力
  ['斜面の角度を小さくすると、必要な力と移動距離はどうなる？','同じ高さまで運ぶなら、摩擦を無視した仕事量は変わらない。'],[L('引く力',C.blue),L('高さ',C.green)]),
 kineticComparison,
 gravityLesson,
-sim(26,'弾性力による位置エネルギー','ばねの伸びと力のグラフの面積から、エネルギーを求めよう。',['F = kx','U = ½kx²'],
+sim(26,'弾性力による位置エネルギー','水平ばねの力と変形量の関係、鉛直ばねの運動とエネルギーを調べよう。',['F = kx','U = ½kx²'],
  [s('k','ばね定数 k',20,200,10,100,'N/m'),s('x','変形量 x',0,.4,.01,.2,'m'),o('mode','変形の種類',[['stretch','伸ばす'],['compress','縮める']])],
  (d,p)=>{d.line(65,30,65,100,C.slate,3);let end=270+(p.mode==='stretch'?1:-1)*p.x*360;d.spring(65,65,end,65,12,13);d.box(end,40,68,50,'m');d.line(270,25,270,105,C.grid,1.4,[5,5]);d.text(270,119,'自然長',C.muted,15,'center');let g=d.graph({xmax:.4,ymin:0,ymax:p.k*.4,xlabel:'変形量 |x| [m]',ylabel:'力 [N]',top:160,bottom:330,xticks:4,yticks:3});let ctx=d.ctx;ctx.save();ctx.beginPath();ctx.moveTo(g.X(0),g.Y(0));ctx.lineTo(g.X(p.x),g.Y(p.k*p.x));ctx.lineTo(g.X(p.x),g.Y(0));ctx.closePath();ctx.fillStyle='#cfe9e3';ctx.fill();ctx.restore();g.series(x=>p.k*x,C.blue);d.circle(g.X(p.x),g.Y(p.k*p.x),5,C.green);},
  p=>[m('弾性力の大きさ',p.k*p.x,'N'),m('弾性エネルギー',springU(p.k,p.x),'J')],
@@ -45,4 +46,7 @@ sim(28,'力学的エネルギー保存②','なめらかな斜面と、摩擦が
 const workLesson=lessons.find(l=>l.id===23);
 workLesson.simulationLabel='① 斜面';
 workLesson.variants=pulleySimulations;
+const springLesson=lessons.find(l=>l.id===26);
+springLesson.simulationLabel='① 水平方向のばね';
+springLesson.variants=[verticalSpring];
 export default lessons;
