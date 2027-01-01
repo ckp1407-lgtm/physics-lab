@@ -187,6 +187,33 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  change('t',3);assert.equal(pos21(),x21);find('play').emit('click');nearNumber(find('control-t').value,0);
  change('theta',30);assert.equal(frames.size,0);nearNumber(find('control-t').value,0);
  change('t',1);cls(view,'animation-timing')[0].children[0].children[1].emit('click');nearNumber(find('control-t').value,0);
+
+ // Lesson 23 retains the incline and shares parameters between pulley types.
+ location.hash='#23';events.hashchange();
+ const pulleyTabs=cls(view,'simulation-choice');
+ assert.deepEqual(pulleyTabs.map(b=>b.textContent),['① 斜面','② 定滑車','③ 動滑車']);
+ nearNumber(find('control-theta').value,30);
+ change('theta',45);pulleyTabs[1].emit('click');
+ nearNumber(metrics()['引く力'],49);nearNumber(find('control-t').max,2);
+ assert.equal(find('comparison-rows').children.length,4);
+ change('t',1);nearNumber(metrics()['持ち上がった高さ'],1);nearNumber(metrics()['した仕事'],49);
+ find('play').emit('click');time=performance.now();for(let i=0;i<30;i++)tick(time+=100);
+ nearNumber(find('control-t').value,2);nearNumber(metrics()['した仕事'],98);
+ assert.equal(frames.size,0);find('play').emit('click');nearNumber(find('control-t').value,0);
+ change('m',6);assert.equal(frames.size,0);nearNumber(find('control-t').value,0);
+ change('h',3);change('v',.7);change('g',9.8);
+ nearNumber(find('control-t').max,3/.7);change('t',3/.7);
+ nearNumber(metrics()['持ち上がった高さ'],3);nearNumber(metrics()['した仕事'],176.4);
+ pulleyTabs[2].emit('click');nearNumber(find('control-m').value,6);nearNumber(find('control-h').value,3);
+ nearNumber(find('control-t').max,6/.7);nearNumber(find('control-t').value,0);nearNumber(metrics()['引く力'],29.4);
+ change('t',3/.7);nearNumber(metrics()['持ち上がった高さ'],1.5);nearNumber(metrics()['ひもを引いた距離'],3);
+ change('t',6/.7);nearNumber(metrics()['した仕事'],176.4);
+ pulleyTabs[0].emit('click');nearNumber(find('control-theta').value,45);assert.equal(find('comparison-rows'),null);
+ pulleyTabs[1].emit('click');nearNumber(find('control-m').value,6);nearNumber(find('control-t').value,0);
+ cls(view,'reset')[0].emit('click');nearNumber(find('control-m').value,5);
+ pulleyTabs[2].emit('click');nearNumber(find('control-m').value,5);nearNumber(find('control-t').max,4);
+ location.hash='#home';events.hashchange();const q=find('home-search');q.value='動滑車';q.emit('input');
+ assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#23']);
  function nearNumber(a,b){assert.ok(Math.abs(Number(a)-b)<1e-8,`${a} != ${b}`)}
 
 });

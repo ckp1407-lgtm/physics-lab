@@ -10,7 +10,7 @@ export function filterLessons(lessons, group = '', query = '') {
   const tokens = normalizeSearch(query).split(/\s+/).filter(Boolean);
   return lessons.filter(l => {
     if (group && l.group !== group) return false;
-    const haystack = normalizeSearch(`${l.id} 第${l.id}講 ${l.title} ${l.group}`);
+    const haystack = normalizeSearch(`${l.id} 第${l.id}講 ${l.title} ${l.group} ${(l.variants||[]).map(v=>v.title).join(' ')}`);
     return tokens.every(token => haystack.includes(token));
   });
 }

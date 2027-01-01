@@ -1,10 +1,10 @@
 import mechanics from './lessons/mechanics.js?v=0.8.0';
-import energy from './lessons/energy.js';
+import energy from './lessons/energy.js?v=0.9.0';
 import heat from './lessons/heat.js';
 import waves from './lessons/waves.js';
 import {Draw} from './draw.js';
 import {fmt,clamp} from './physics.js';
-import {lessonIdFromHash,filterLessons,groupLessons} from './navigation.js';
+import {lessonIdFromHash,filterLessons,groupLessons} from './navigation.js?v=0.9.0';
 import {installPullRefresh} from './pull-refresh.js?v=0.4.1';
 const lessons=[...mechanics,...energy,...heat,...waves];
 const $=id=>document.getElementById(id);
@@ -118,6 +118,15 @@ function refresh(){
  // Only controls relevant to the selected simulation mode are shown.
  const visibility={28:{H:values.mode==='track',pos:values.mode==='track',v:values.mode==='rough',mu:values.mode==='rough',distance:values.mode==='rough'},32:{Q:values.mode==='first',W:values.mode==='first',qin:values.mode==='engine',eff:values.mode==='engine'}}[current.id]||{};
  for(const [key,show] of Object.entries(visibility)){const child=$('control-'+key)?.closest('.control');if(child)child.hidden=!show}
+ const compare=$('comparison-rows');
+ if(compare&&active.comparison){
+  const rows=active.comparison.rows(values),signature=JSON.stringify(rows);
+  if(compare.dataset.signature!==signature){
+   compare.replaceChildren();
+   for(const [label,...cells] of rows){const tr=el('tr'),th=el('th','',label);th.setAttribute('scope','row');tr.append(th);for(const value of cells)tr.append(el('td','',value));compare.append(tr)}
+   compare.dataset.signature=signature;
+  }
+ }
  const results=active.readout(values),readouts=$('readouts');readouts.replaceChildren();
  for(const r of results){const node=el('div','metric'),v=el('div','metric-value',r.value);if(r.unit)v.append(el('small','',r.unit));node.append(el('div','metric-label',r.label),v);readouts.append(node)}
  canvas.setAttribute('aria-label',active.title+'のグラフ。'+results.map(r=>r.label+'：'+r.value+' '+r.unit).join('、'));
@@ -143,9 +152,10 @@ function render(){
  if(!current){values=null;document.title='物理ラボ';$('home-link').setAttribute('aria-current','page');renderHome(view);window.scrollTo({top:0,behavior:'auto'});return;}
  $('home-link').removeAttribute('aria-current');saveRecent(current.id);document.title=`第${current.id}講 ${current.title} | 物理ラボ`;
  const header=el('section','lesson-head'),crumb=el('div','breadcrumb');crumb.append(el('span','',current.group),el('span','',`第${current.id}講`));header.append(crumb,el('h1','',current.title),el('p','',current.subtitle));view.append(header);
- const modes=[current,...(current.variants||[])],states=new Map(),buttons=[];
+ const modes=[current,...(current.variants||[])],states=new Map(),shared=new Map(),buttons=[];
  if(modes.length>1){
   const switcher=el('div','simulation-switcher');switcher.setAttribute('role','group');switcher.setAttribute('aria-label','シミュレーションを切り替える');
+  if(modes.length===3)switcher.classList.toggle('three-choices',true);
   for(const mode of modes){
    const b=el('button','simulation-choice',mode.simulationLabel||mode.title);b.type='button';
    b.addEventListener('click',()=>choose(mode));buttons.push([mode,b]);switcher.append(b);
@@ -156,6 +166,8 @@ function render(){
  function choose(mode){
   for(const [item,b] of buttons)b.setAttribute('aria-pressed',String(item===mode));
   if(active===mode&&canvas)return;
+  if(active?.sharedParameterGroup){const { [active.animation.key]:ignored,...parameters }=values;shared.set(active.sharedParameterGroup,parameters)}
+  if(mode.sharedParameterGroup){const parameters=shared.get(mode.sharedParameterGroup)||{};states.set(mode,{...initialValues(mode),...parameters})}
   renderLab(host,mode,states);
  }
  choose(current);
@@ -177,7 +189,13 @@ function renderLab(host,mode,states){
   if(active.animation.nearCanvas){const timing=el('div','animation-timing');timing.append(row,control(active.controls.find(c=>c.id===active.animation.key)));viz.append(timing)}
   else controlsEl.append(row)
  }
- for(const c of active.controls)if(!(active.animation?.nearCanvas&&active.animation.key===c.id))controlsEl.append(control(c));body.append(controlsEl);card.append(body);let read=el('div','readouts');read.id='readouts';card.append(read);host.append(card);
+ for(const c of active.controls)if(!(active.animation?.nearCanvas&&active.animation.key===c.id))controlsEl.append(control(c));body.append(controlsEl);card.append(body);let read=el('div','readouts');read.id='readouts';card.append(read);
+ if(active.comparison){
+  const comparison=el('section','simulation-comparison'),table=el('table','comparison-table'),caption=el('caption','','目標到達時の比較'),head=el('thead'),tr=el('tr');
+  for(const label of ['項目',...active.comparison.columns]){const th=el('th','',label);th.setAttribute('scope','col');tr.append(th)}
+  head.append(tr);const body=el('tbody');body.id='comparison-rows';table.append(caption,head,body);comparison.append(table);card.append(comparison);
+ }
+ host.append(card);
  let study=el('section','study');study.append(el('h2','','確認してみよう'));const ol=el('ol');for(const a of active.study)ol.append(el('li','',a));study.append(ol);host.append(study);
  observer=new ResizeObserver(()=>refresh());observer.observe(canvas);refresh();
 }
