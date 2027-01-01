@@ -4,12 +4,12 @@ import {pulleySimulations} from './pulleys.js?v=0.9.0';
 import {kineticComparison} from './kinetic.js?v=0.10.0';
 import {gravityLesson} from './gravity.js?v=0.11.1';
 import {verticalSpring} from './vertical-spring.js?v=0.12.0';
+import {energyTrack} from './track-energy.js?v=0.13.0';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
 const mslide=(v=2)=>s('m','質量 m',.5,10,.5,v,'kg');
 const waveHeight=p=>p.H;
 const grav=(m,h)=>m*G*h;
 const pend=p=>{const a=rad(p.theta)*Math.cos(2*Math.PI*p.phase),h=p.len*(1-Math.cos(a)),H=p.len*(1-Math.cos(rad(p.theta))),E=grav(p.m,H),U=grav(p.m,h),K=Math.max(0,E-U);return {a,h,H,E,U,K,v:Math.sqrt(2*K/p.m)};};
-const track=p=>{const h=p.H*(2*p.pos-1)**2,K=grav(p.m,p.H-h),E=grav(p.m,p.H);return {h,K,E,U:grav(p.m,h),v:Math.sqrt(2*K/p.m)}};
 const lessons=group('仕事とエネルギー',[
 sim(22,'仕事と仕事率','力、移動距離、時間を変えて仕事と仕事率を比較する。',['W = Fx','P = W/t'],
  [s('F','物体に加える力 F',0,50,1,20,'N'),s('x','移動距離 x',0,10,.1,4,'m'),s('t','所要時間 t',.5,20,.5,5,'s'),o('mode','力と移動方向',[['same','同じ向き'],['perp','垂直な向き']])],
@@ -35,12 +35,7 @@ sim(27,'力学的エネルギー保存①','振り子の位置によって、位
  const sum=z.E||1;d.rect(50,311,500,25,C.light,null);d.rect(50,311,500*z.K/sum,25,C.blue,null);d.rect(50+500*z.K/sum,311,500*z.U/sum,25,C.green,null);d.text(300,365,'力学的エネルギー '+fmt(z.E)+' J（一定）',C.ink,18,'center');},
  p=>{let z=pend(p);return[m('速さ',z.v,'m/s'),m('運動エネルギー',z.K,'J'),m('位置エネルギー',z.U,'J'),m('力学的エネルギー',z.E,'J')]},
  ['最下点では速さが最大になり、最高点では0になる。','進行度を変えても、2種類のエネルギーの和は一定。往復の進行度は位置を比較するためのもので、実際の経過時間ではない。'],[L('運動エネルギー',C.blue),L('位置エネルギー',C.green)],{key:'phase',rate:.2,loop:true}),
-sim(28,'力学的エネルギー保存②','なめらかな斜面と、摩擦がある水平面で力学的エネルギーを比較する。',['E = K + U','ΔE = W(摩擦)'],
- [o('mode','運動',[['track','なめらかな谷形の軌道'],['rough','粗い水平面']]),mslide(),s('H','出発点の高さ（軌道）',1,10,.5,5,'m'),s('pos','移動の進行度（軌道）',0,1,.005,.35),s('v','初速（水平面）',2,10,.5,6,'m/s'),s('mu','動摩擦係数（水平面）',.1,.6,.05,.3),s('distance','移動距離（水平面）',0,15,.1,2,'m')],
- (d,p)=>{if(p.mode==='track'){const z=track(p),X=q=>55+490*q,Y=q=>260-184*(2*q-1)**2;d.path(Array.from({length:101},(_,i)=>[X(i/100),Y(i/100)]),C.slate,3);d.circle(X(p.pos),Y(p.pos)-13,14,C.blue);d.line(40,260,560,260,C.grid,1);d.text(55,45,'出発高さ '+fmt(p.H)+' m',C.ink,17);d.text(300,295,'速さ '+fmt(z.v)+' m/s',C.blue,18,'center');d.rect(50,326,500*z.K/z.E,24,C.blue,null);d.rect(50+500*z.K/z.E,326,500*z.U/z.E,24,C.green,null);}
- else{let K0=energyK(p.m,p.v),f=p.mu*p.m*G,actual=Math.min(p.distance,K0/f),K=K0-f*actual;d.ground(35,190,530);d.box(45+clamp(actual/15,0,1)*440,122,85,68,'m');d.text(300,62,'摩擦によって力学的エネルギーが減少',C.ink,19,'center');d.bars([{label:'初めの K',value:K0,color:C.blue},{label:'現在の K',value:Math.max(K,0),color:C.green},{label:'減少分',value:f*actual,color:C.orange}],220,K0);}},
- p=>{if(p.mode==='track'){const z=track(p);return[m('高さ',z.h,'m'),m('速さ',z.v,'m/s'),m('運動エネルギー',z.K,'J'),m('力学的エネルギー',z.E,'J')]}let K0=energyK(p.m,p.v),f=p.mu*p.m*G,dist=Math.min(p.distance,K0/f),K=Math.max(0,K0-f*dist);return[m('実際の移動距離',dist,'m'),m('速さ',Math.sqrt(2*K/p.m),'m/s'),m('現在の力学的エネルギー',K,'J'),m('摩擦による減少量',f*dist,'J')]},
- ['なめらかな軌道では、同じ高さで速さが等しい。','粗い面では摩擦が負の仕事をするので、力学的エネルギーが減る。停止距離を超えたら停止する。'],[L('運動エネルギー',C.blue),L('位置・残存エネルギー',C.green),L('摩擦による減少',C.orange)])
+energyTrack
 ]);
 
 const workLesson=lessons.find(l=>l.id===23);

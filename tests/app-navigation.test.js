@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 // Lightweight DOM smoke test: exercises the real app's event handlers without a browser.
 class Element {
  constructor(tag='div'){this.tagName=tag;this.children=[];this.attributes={};this.handlers={};this.dataset={};this.style={};this.value='';this.textContent='';this.className='';this.classList={toggle:(name,force)=>{const s=new Set(this.className.split(' ').filter(Boolean));if(force)s.add(name);else s.delete(name);this.className=[...s].join(' ')}}}
- append(...nodes){this.children.push(...nodes)}
+ append(...nodes){for(const node of nodes)node.parent=this;this.children.push(...nodes)}
+ closest(query){return query.startsWith('.')&&this.className.split(' ').includes(query.slice(1))?this:this.parent?.closest(query)||null}
  prepend(...nodes){this.children.unshift(...nodes)}
  replaceChildren(...nodes){this.children=[...nodes]}
  setAttribute(k,v){this.attributes[k]=String(v)}
@@ -285,6 +286,26 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  find('play').emit('click');nearNumber(find('control-t').value,0);
  springTabs[0].emit('click');assert.equal(frames.size,0);nearNumber(find('control-x').value,.3);nearNumber(metrics()['弾性エネルギー'],4.5);
  springTabs[1].emit('click');assert.equal(find('control-t').disabled,false);
+ // Lesson 28: physically timed valley and rough-surface models.
+ location.hash='#28';events.hashchange();
+ nearNumber(find('control-t').value,0);nearNumber(metrics()['力学的エネルギー E'],98);
+ assert.equal(find('control-v').closest('.control').hidden,true);
+ const trackEnd=Number(find('control-t').max);
+ change('t',trackEnd/4);nearNumber(metrics()['現在の高さ'],0);
+ nearNumber(metrics()['運動エネルギー K'],98);nearNumber(metrics()['位置エネルギー U'],0);
+ find('play').emit('click');time=performance.now();for(let i=0;i<10;i++)tick(time+=100);
+ assert.ok(Number(find('control-t').value)>trackEnd/4);
+ change('H',8);assert.equal(frames.size,0);nearNumber(find('control-t').value,0);
+ change('mode','rough');assert.equal(find('control-H').closest('.control').hidden,true);
+ assert.equal(find('control-v').closest('.control').hidden,false);
+ nearNumber(metrics()['現在の力学的エネルギー'],36);
+ const stopTime=Number(find('control-t').max);
+ change('t',stopTime);nearNumber(metrics()['速さ'],0);nearNumber(metrics()['摩擦による減少量'],36);
+ assert.equal(metrics()['状態'],'停止');
+ find('play').emit('click');nearNumber(find('control-t').value,0);
+ time=performance.now();for(let i=0;i<40;i++)tick(time+=100);
+ nearNumber(find('control-t').value,stopTime);assert.equal(frames.size,0);
+ cls(view,'animation-timing')[0].children[0].children[1].emit('click');nearNumber(find('control-t').value,0);
  location.hash='#home';events.hashchange();const q=find('home-search');q.value='鉛直方向のばね';q.emit('input');
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#26']);
  q.value='動滑車';q.emit('input');
