@@ -1,12 +1,12 @@
+import gravitySpringLesson from './gravity-spring.js?v=0.21.6';
 import actionReactionLesson from './action-reaction.js?v=0.21.5';
 import forceRepresentationLesson from './force-representation.js?v=0.21.4';
 import forceBalanceLesson from './force-balance.js?v=0.21.3';
 import floatingSimulation from './floating.js?v=0.4.0';
-import {G,rad,clamp,spring,friction,buoyancy,fmt} from '../physics.js';
+import {G,rad,clamp,friction,buoyancy,fmt} from '../physics.js';
 import {horizontalAt,coupledAt,inclineAt,motionBounds,MOTION_DURATION} from '../surface-motion.js?v=0.8.0';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
-const gravity=s('g','重力加速度 g',1.6,9.8,.1,9.8,'m/s²');
 const mass=(v=2)=>s('m','質量 m',.5,10,.5,v,'kg');
 const legends={contact:[L('加えた力',C.blue),L('接触力',C.orange)]};
 const surfaceControls=()=>[
@@ -45,15 +45,7 @@ const lessons=group('力と運動',[
 forceRepresentationLesson,
 forceBalanceLesson,
 actionReactionLesson,
-sim(16,'重力とばねの力','質量・ばね定数・重力加速度から、つり合いでのばねの伸びを調べよう。',['W = mg','F = kx'],
- [mass(),s('k','ばね定数 k',50,300,10,100,'N/m'),gravity],
- (d,p)=>{const x=spring(p.m,p.k,p.g),rest=93,yy=rest+Math.min(175,x*90);d.ground(130,31,340);d.line(300,31,300,45,C.slate,2);
- d.spring(300,45,300,yy,9,13);d.box(252,yy,96,55,'','#dceaf4');d.text(322,yy+27,'m',C.ink,19,'center');d.line(90,rest,460,rest,C.grid,1.4,[5,5]);d.text(82,rest,'自然長',C.muted,16,'right');
- d.line(420,rest,420,yy,C.muted,1.8);d.text(430,(yy+rest)/2,fmt(x,3)+' m',C.ink,17);
- const y=yy+27,k=30+Math.min(43,p.m*p.g*.4);d.arrow(300,y,300,y+k,C.orange,3);d.arrow(300,y,300,y-k,C.green,3);d.circle(300,y,3,C.ink);
- d.text(120,385,'静止時：重力と弾性力の大きさは同じ',C.ink,17);},
- p=>[m('重力',p.m*p.g,'N'),m('ばねの伸び',spring(p.m,p.k,p.g),'m',3),m('弾性力',p.m*p.g,'N')],
- ['ばね定数が大きいほど、同じ物体でも伸びは小さくなる。','重力加速度を月面に近い1.6 m/s²にしてみよう。'],[L('重力',C.orange),L('弾性力',C.green)]),
+gravitySpringLesson,
 sim(17,'2つの摩擦力','静止摩擦力は引く力とともに増加し、限界を超えると動摩擦力になる。',['f₀ = μN','f′ = μ′N'],
  [mass(),s('F','右向きの力 F',0,100,1,5,'N'),s('mu','静止摩擦係数 μ',.1,.8,.05,.5),s('ratio','動摩擦係数 / 静止摩擦係数',.2,.95,.05,.6),o('mode','物体の状態',[['rest','静止から引く'],['slide','すでに右へ滑っている']])],
  (d,p)=>{let z=friction(p.m,G,p.F,p.mu,p.mu*p.ratio,p.mode==='slide'),k=120/Math.max(1,p.F,z.limit);d.ground(40,184,520);d.box(230,110,140,74,'物体');d.arrow(300,132,300+p.F*k,132,C.blue,4);d.arrow(300,159,300-z.resist*k,159,C.orange,4);d.text(300,72,z.sliding?'動摩擦力':'静止摩擦力',z.sliding?C.orange:C.green,24,'center');

@@ -1,4 +1,4 @@
-import mechanics from './lessons/mechanics.js?v=0.21.5';
+import mechanics from './lessons/mechanics.js?v=0.21.6';
 import energy from './lessons/energy.js?v=0.13.0';
 import heat from './lessons/heat.js?v=0.19.0';
 import waves from './lessons/waves.js?v=0.20.2';
@@ -212,7 +212,9 @@ function refresh(){
   }
  }else for(const r of results)readouts.append(metricNode(r));
  canvas.setAttribute('aria-label',active.title+'のグラフ。'+results.map(r=>r.label+'：'+r.value+' '+r.unit).join('、'));
- if(canvas.getBoundingClientRect().width>0)active.draw(new Draw(canvas,active.canvasHeight||400),values);
+ const canvasHeight=active.canvasHeightFor?.(values)||active.canvasHeight||400;
+ if(active.canvasHeightFor&&canvas.style.aspectRatio!=='600 / '+canvasHeight)canvas.style.aspectRatio='600 / '+canvasHeight;
+ if(canvas.getBoundingClientRect().width>0)active.draw(new Draw(canvas,canvasHeight),values);
  if(motionCanvas){motionCanvas.setAttribute('aria-label',active.liveMotion.caption+'。'+results.map(r=>r.label+'：'+r.value+' '+r.unit).join('、'));drawLiveMotion()}
 }
 function refreshMeasurements(){

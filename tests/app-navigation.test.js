@@ -121,6 +121,35 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
   tabs[0].emit('click');nearNumber(find('out-F').value,6.5);assert.equal(find('control-mode').value,'wall');
   cls(view,'reset')[0].emit('click');nearNumber(find('out-F').value,6);
  }
+ // Lesson 16: four variants, exact entry, mode-specific controls, table and state retention.
+ {
+  location.hash='#16';events.hashchange();
+  const tabs=cls(view,'simulation-choice'),find=id=>document.getElementById(id);
+  const change=(id,v)=>{const field=find('control-'+id);field.value=String(v);field.emit('input')};
+  const exact=(id,v)=>{const field=find('out-'+id);field.value=String(v);field.emit('input');field.emit('change')};
+  const metrics=()=>Object.fromEntries(cls(view,'metric').map(n=>[n.children[0].textContent,n.children[1].textContent]));
+  const rows=()=>find('comparison-rows').children.map(r=>r.children.map(c=>c.textContent));
+  assert.deepEqual(tabs.map(b=>b.textContent),['① 質量と重力','② 伸び・縮みと弾性力','③ ばね定数の比較','④ 重力と弾性力のつり合い']);
+  assert.equal(rows().length,3);nearNumber(rows()[0][2],58.8);nearNumber(rows()[1][2],9.6);
+  exact('m',.15);nearNumber(rows()[0][2],1.47);assert.equal(find('control-g').closest('.control').hidden,true);
+  change('mode','custom');assert.equal(find('out-g').disabled,false);exact('g',0);assert.equal(rows().length,1);nearNumber(rows()[0][2],0);
+  tabs[1].emit('click');nearNumber(metrics()['弾性力の大きさ'],2);assert.equal(metrics()['弾性力の向き'],'左向き');
+  exact('L',6.5);nearNumber(metrics()['弾性力の大きさ'],1.75);assert.equal(metrics()['弾性力の向き'],'右向き');
+  exact('L',10);assert.equal(metrics()['弾性力の向き'],'向きなし');
+  tabs[2].emit('click');nearNumber(rows()[2][1],4);nearNumber(rows()[2][2],6);
+  change('mode','force');assert.equal(find('control-x').closest('.control').hidden,true);assert.equal(find('out-F').disabled,false);
+  nearNumber(rows()[1][1],15);nearNumber(rows()[1][2],10);
+  exact('F',16);nearNumber(rows()[1][1],20);assert.equal(metrics()['硬いばね'],'ばねB');
+  change('mode','stretch');nearNumber(find('out-x').value,5);change('mode','force');nearNumber(find('out-F').value,16);
+  tabs[3].emit('click');nearNumber(metrics()['重力（下向き）'],14.7);nearNumber(metrics()['ばね全体の長さ'],35);
+  const canvas=cls(view,'viz')[0].children.find(n=>n.tagName==='canvas'),height=canvas.style.aspectRatio;
+  exact('extra',1.5);nearNumber(metrics()['ばねの伸び'],30);nearNumber(metrics()['おもり追加による伸びの変化'],15);
+  exact('m',3);exact('extra',2);exact('k',40);exact('g',10);assert.notEqual(canvas.style.aspectRatio,height);
+  nearNumber(metrics()['合力'],0);nearNumber(metrics()['ばねの伸び'],125);
+  exact('g',0);nearNumber(metrics()['重力（向きなし）'],0);
+  tabs[0].emit('click');nearNumber(find('out-m').value,.15);assert.equal(find('control-mode').value,'custom');
+  cls(view,'reset')[0].emit('click');nearNumber(find('out-m').value,6);assert.equal(rows().length,3);
+ }
  location.hash='#14';events.hashchange();
  assert.equal(cls(view,'home-lesson-card').length,0);
  assert.equal(nodes['lesson-picker'].value,'14');
