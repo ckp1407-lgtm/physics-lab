@@ -34,18 +34,19 @@ test('力のつり合い・作用反作用：同一直線上に描画する',()=
  const arrows=(lecture,p={})=>{
   const l=mechanics.find(l=>l.id===lecture),result=[];
   const d={arrow:(x,y,u,v,c)=>result.push({x,y,u,v,c})};
-  for(const f of ['ground','box','text','line','circle','spring'])d[f]=()=>{};
+  for(const f of ['ground','box','text','line','circle','spring','rect'])d[f]=()=>{};
   l.draw(d,{...Object.fromEntries(l.controls.map(c=>[c.id,c.value])),...p});
   return result;
  };
  const collinear=(a,b)=>{near(a.y,a.v);near(b.y,b.v);near(a.y,b.y)};
  for(const f of [0,1,10,20]){
   let [a,b]=arrows(14,{f1:f,f2:f});collinear(a,b);near(a.x,b.x);near(a.u-a.x,b.x-b.u);
-  for(const mode of ['push','pull']){
+  for(const mode of ['push','pull','wall']){
+   if(f===0){assert.equal(arrows(15,{F:f,mode}).length,0);continue;}
    [a,b]=arrows(15,{F:f,mode});collinear(a,b);near(a.u-a.x,b.x-b.u);
-   if(mode==='push')near(a.x,b.x);
+   if(mode!=='pull')near(a.x,b.x);
    else assert.ok(a.x<b.x);
-   assert.ok(mode==='push'?a.u<=a.x:a.u>=a.x);
+   assert.ok(mode!=='pull'?a.u<=a.x:a.u>=a.x);
   }
  }
  let [a,b]=arrows(16);near(a.x,b.x);near(a.u,a.x);near(b.u,b.x);near(a.v-a.y,b.y-b.v);

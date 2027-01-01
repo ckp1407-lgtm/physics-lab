@@ -86,6 +86,41 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
   tabs[0].emit('click');nearNumber(find('out-F').value,0);nearNumber(find('out-angle').value,135);
   cls(view,'reset')[0].emit('click');nearNumber(find('out-F').value,10);
  }
+ // Lesson 15: five simulations, exact entries, comparison filters and separate mode state.
+ {
+  location.hash='#15';events.hashchange();
+  const tabs=cls(view,'simulation-choice'),find=id=>document.getElementById(id);
+  const change=(id,v)=>{const field=find('control-'+id);field.value=String(v);field.emit('input')};
+  const exact=(id,v)=>{const field=find('out-'+id);field.value=String(v);field.emit('input');field.emit('change')};
+  const metrics=()=>Object.fromEntries(cls(view,'metric').map(n=>[n.children[0].textContent,n.children[1].textContent]));
+  assert.deepEqual(tabs.map(b=>b.textContent),['① 大きさと向き','② つり合いとの違い','③ 重力の作用・反作用','④ 積み重ねた物体','⑤ 複数の物体']);
+  exact('F',6.5);nearNumber(metrics()['F₁：BがAから受ける力（右向き）'],6.5);
+  change('mode','pull');nearNumber(metrics()['F₁：BがAから受ける力（左向き）'],6.5);
+  change('mode','wall');nearNumber(metrics()['F₁：壁が手から受ける力（右向き）'],6.5);
+  tabs[1].emit('click');assert.equal(metrics()['比較した2力の関係'],'作用・反作用');
+  change('b','2');assert.equal(find('control-view').value,'selected');assert.equal(metrics()['比較した2力の関係'],'力のつり合い');
+  change('a','4');assert.equal(metrics()['比較した2力の関係'],'作用・反作用');
+  change('b','4');assert.equal(metrics()['比較した2力の関係'],'異なる2つの力を選択');
+  tabs[2].emit('click');exact('W',7.5);nearNumber(metrics()['F₂：地球が物体Aを引く力（下向き）'],7.5);
+  nearNumber(metrics()['F₄：物体Aが地球を引く力（上向き）'],7.5);
+  tabs[3].emit('click');change('focus','A');assert.equal(find('control-view').value,'focus');
+  nearNumber(metrics()['F₂：AがBから受ける力（下向き）'],4);
+  change('WA',20);nearNumber(metrics()['F₂：AがBから受ける力（下向き）'],4);
+  nearNumber(metrics()['F₃：Aが床から受ける力（上向き）'],24);
+  nearNumber(metrics()['Aの合力'],0);
+  change('focus','floor');nearNumber(metrics()['床がAから受ける力（下向き）'],24);
+  tabs[4].emit('click');assert.equal(find('control-Ltriple').disabled,true);assert.equal(find('control-Ltriple').closest('.control').hidden,true);
+  nearNumber(metrics()['着目する物体の合力（右向き正）'],0);
+  exact('Lrope',8.5);nearNumber(metrics()['着目する物体の合力（右向き正）'],3.5);
+  change('focusRope','B');assert.equal(metrics()['水平方向のつり合い'],'判定不可');
+  change('scene','triple');assert.equal(find('control-Lrope').disabled,true);assert.equal(find('out-Ltriple').disabled,false);
+  nearNumber(metrics()['着目する物体の合力（右向き正）'],4);
+  exact('Rtriple',12.5);nearNumber(metrics()['着目する物体の合力（右向き正）'],-2.5);
+  change('scene','rope');nearNumber(find('out-Lrope').value,8.5);assert.equal(find('control-focusRope').value,'B');
+  change('scene','triple');nearNumber(find('out-Rtriple').value,12.5);
+  tabs[0].emit('click');nearNumber(find('out-F').value,6.5);assert.equal(find('control-mode').value,'wall');
+  cls(view,'reset')[0].emit('click');nearNumber(find('out-F').value,6);
+ }
  location.hash='#14';events.hashchange();
  assert.equal(cls(view,'home-lesson-card').length,0);
  assert.equal(nodes['lesson-picker'].value,'14');

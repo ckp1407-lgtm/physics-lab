@@ -1,3 +1,4 @@
+import actionReactionLesson from './action-reaction.js?v=0.21.5';
 import forceRepresentationLesson from './force-representation.js?v=0.21.4';
 import forceBalanceLesson from './force-balance.js?v=0.21.3';
 import floatingSimulation from './floating.js?v=0.4.0';
@@ -43,20 +44,7 @@ const incline=(p,t=p.t??0)=>inclineAt(p.m,p.theta,p.F,p,t);
 const lessons=group('力と運動',[
 forceRepresentationLesson,
 forceBalanceLesson,
-sim(15,'作用・反作用の法則','2つの物体が互いに及ぼす力を比較しよう。',['F(A→B) = −F(B→A)'],
- [s('F','物体間の力',0,20,1,12,'N'),o('mode','力の種類',[['push','押す'],['pull','引き合う']])],
- (d,p)=>{d.ground();const y=235,k=p.F*6,push=p.mode==='push';
- const a=push?{x:118,w:182}:{x:76,w:150},b=push?{x:300,w:182}:{x:374,w:150};
- d.box(a.x,180,a.w,110,'','#d9eaf4');d.box(b.x,180,b.w,110,'','#f8e6d3');
- d.text(a.x+a.w/2,205,'A',C.ink,19,'center');d.text(b.x+b.w/2,205,'B',C.ink,19,'center');
- d.line(58,y,542,y,C.muted,1,[5,5]);
- const ax=push?300:a.x+a.w/2,bx=push?300:b.x+b.w/2,sign=push?1:-1;
- d.arrow(ax,y,ax-sign*k,y,C.orange,4);d.arrow(bx,y,bx+sign*k,y,C.blue,4);
- d.circle(ax,y,3,C.ink);if(bx!==ax)d.circle(bx,y,3,C.ink);
- d.text(210,133,'B が A に及ぼす力',C.orange,17,'center');d.text(390,133,'A が B に及ぼす力',C.blue,17,'center');
- d.text(300,338,'別々の物体に働く、同一直線上の力',C.muted,17,'center');},
- p=>[m('A が受ける力',p.F,'N'),m('B が受ける力',p.F,'N'),m('2力の大きさの差',0,'N')],
- ['この図の作用・反作用は同一直線上にあり、大きさが等しく、向きが反対。','2力は別々の物体に作用するので、同じ物体の力のつり合いとは異なる。'],[L('B→A',C.orange),L('A→B',C.blue)]),
+actionReactionLesson,
 sim(16,'重力とばねの力','質量・ばね定数・重力加速度から、つり合いでのばねの伸びを調べよう。',['W = mg','F = kx'],
  [mass(),s('k','ばね定数 k',50,300,10,100,'N/m'),gravity],
  (d,p)=>{const x=spring(p.m,p.k,p.g),rest=93,yy=rest+Math.min(175,x*90);d.ground(130,31,340);d.line(300,31,300,45,C.slate,2);
