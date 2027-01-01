@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {vector,add,magnitude,friction,buoyancy,energyK,energyU,springU,equilibrium,pulse,sine,reflectedPulse} from '../src/physics.js';
+import {vector,add,magnitude,friction,buoyancy,floatingState,energyK,energyU,springU,equilibrium,pulse,sine,reflectedPulse} from '../src/physics.js';
 import mechanics from '../src/lessons/mechanics.js';
 import energy from '../src/lessons/energy.js';
 import heat from '../src/lessons/heat.js';
@@ -20,7 +20,7 @@ test('全27講のIDと初期値・最小値・最大値での描画・結果チ�
  function numbers(...xs){for(const x of xs.flat(Infinity))if(typeof x==='number')assert.ok(Number.isFinite(x),'非有限描画座標')}
  const graph=()=>({X:x=>(numbers(x),x),Y:y=>(numbers(y),y),top:35,bottom:335,left:70,right:570,series:(f,c,d,a=0,b=10)=>{for(let i=0;i<=10;i++)numbers(f(a+(b-a)*i/10))},poly:p=>numbers(p)});
  const d={ctx,graph};for(const f of ['text','line','path','rect','circle','arrow','box','ground','spring','bars'])d[f]=(...xs)=>numbers(xs);
- for(const l of all){
+ for(const l of all.flatMap(lecture=>[lecture,...(lecture.variants||[])])){
   const p=Object.fromEntries(l.controls.map(c=>[c.id,c.value]));
   const cases=[p];
   for(const c of l.controls){assert.ok(c.options||c.min<=c.value&&c.value<=c.max);for(const v of c.options?c.options.map(o=>o[0]):[c.min,c.max])cases.push({...p,[c.id]:v})}
@@ -51,4 +51,26 @@ test('力のつり合い・作用反作用：同一直線上に描画する',()=
  let [a,b]=arrows(16);near(a.x,b.x);near(a.u,a.x);near(b.u,b.x);near(a.v-a.y,b.y-b.v);
  [a,b]=arrows(19);collinear(a,b);near(a.x,b.x);
  let [f0,f1,f2]=arrows(20);collinear(f0,f1);collinear(f1,f2);near(f1.x,f2.x);near(f1.u-f1.x,f2.x-f2.u);
+});
+
+test('第18講：浮いている物体の高さ・重力と浮力',()=>{
+ const a=floatingState(1000,600,.8,.1,1.5);
+ assert.equal(a.state,'floating');
+ near(a.submerged,.48);near(a.exposed,.32);near(a.fraction,.6);
+ near(a.mass,48);near(a.weight,470.4);near(a.buoyancy,a.weight);
+ near(a.equilibriumDepth,-.32);near(a.initialBuoyancy,784);near(a.net,0);
+ for(const h of [-.5,0,1.5,3])for(const area of [.01,.1,.2]){
+  const b=floatingState(1000,600,.8,area,h);
+  near(b.exposed,a.exposed);near(b.submerged,a.submerged);
+  near(b.buoyancy,b.weight);
+  near(b.initialBuoyancy,buoyancy(1000,9.8,h,.8,area).B);
+ }
+});
+test('第18講：完全水没・密度が等しい・沈む・空中から放す',()=>{
+ const n=floatingState(1000,1000,.8,.1,3);
+ assert.equal(n.state,'neutral');near(n.exposed,0);near(n.initialNet,0);near(n.net,0);assert.equal(n.equilibriumDepth,null);
+ const b=floatingState(1000,1500,.8,.1,3);
+ assert.equal(b.state,'sinking');near(b.exposed,0);near(b.fraction,1);near(b.net,-392);assert.equal(b.equilibriumDepth,null);
+ const dry=floatingState(1000,600,.2,.1,-.5);near(dry.initialBuoyancy,0);near(dry.initialNet,-dry.weight);
+ const worse=floatingState(1300,600,1.5,.2,-.5);near(worse.exposed,1.5*(1-600/1300));
 });

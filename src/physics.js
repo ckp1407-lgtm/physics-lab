@@ -15,6 +15,19 @@ export function buoyancy(rho,g,h,w,area){
  const top=Math.max(0,h),bottom=Math.max(0,h+w),P1=rho*g*top,P2=rho*g*bottom;
  return {P1,P2,F1:P1*area,F2:P2*area,B:(P2-P1)*area,V:(bottom-top)*area};
 }
+// Upright prism with constant horizontal cross section; liquid is deep enough.
+export function floatingState(rhoLiquid,rhoObject,height,area,initialDepth,g=G){
+ const mass=rhoObject*area*height, weight=mass*g;
+ const initialSubmerged=clamp(initialDepth+height,0,height);
+ const initialBuoyancy=rhoLiquid*g*area*initialSubmerged;
+ const state=rhoObject<rhoLiquid?'floating':rhoObject===rhoLiquid?'neutral':'sinking';
+ const fraction=Math.min(1,rhoObject/rhoLiquid), submerged=height*fraction;
+ const exposed=height-submerged;
+ const buoyancy=rhoLiquid*g*area*submerged;
+ return {state,mass,weight,initialSubmerged,initialBuoyancy,initialNet:initialBuoyancy-weight,
+   fraction,submerged,exposed,buoyancy,net:state==='sinking'?buoyancy-weight:0,
+   equilibriumDepth:state==='floating'?-exposed:null};
+}
 export const energyK=(m,v)=>.5*m*v*v;
 export const energyU=(m,g,h)=>m*g*h;
 export const springU=(k,x)=>.5*k*x*x;

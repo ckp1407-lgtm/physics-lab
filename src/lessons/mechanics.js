@@ -1,3 +1,4 @@
+import floatingSimulation from './floating.js';
 import {G,rad,clamp,vector,add,magnitude,spring,friction,buoyancy,fmt} from '../physics.js';
 import {C,L,forceArrow} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
@@ -7,7 +8,7 @@ const legends={forces:[L('力₁',C.blue),L('力₂',C.orange),L('合力',C.gree
 const balance=p=>p.f1-p.f2;
 const couple=p=>({a:p.F/(p.m1+p.m2),f:p.m2*p.F/(p.m1+p.m2)});
 const incline=p=>p.mode==='slope'?{N:p.m*G*Math.cos(rad(p.theta)),a:G*Math.sin(rad(p.theta)),f:0,net:p.m*G*Math.sin(rad(p.theta))}:{N:p.m*G,a:(p.F-p.mu*p.m*G)/p.m,f:p.mu*p.m*G,net:p.F-p.mu*p.m*G};
-export default group('力と運動',[
+const lessons=group('力と運動',[
 sim(13,'力の表し方','2つの力を変えて、力の向き・大きさと合成を確認しよう。',['F = F₁ + F₂'],
  [s('f1','力 F₁',0,10,.5,6,'N'),s('a1','向き θ₁',0,360,5,0,'°'),s('f2','力 F₂',0,10,.5,4,'N'),s('a2','向き θ₂',0,360,5,90,'°')],
  (d,p)=>{const a=vector(p.f1,p.a1),b=vector(p.f2,p.a2),r=add(a,b),x=300,y=200,k=9;
@@ -53,7 +54,7 @@ sim(17,'2つの摩擦力','静止摩擦力は引く力とともに増加し、�
  g.poly([[0,0],[z.limit,z.limit]],C.blue,3);g.poly([[z.limit,z.resist===z.limit?z.limit*p.ratio:z.limit*p.ratio],[max,z.limit*p.ratio]],C.orange,3);d.line(g.X(z.limit),g.Y(z.limit),g.X(z.limit),g.Y(z.limit*p.ratio),C.muted,1.6,[4,4]);d.circle(g.X(p.F),g.Y(z.resist),5,C.green);},
  p=>{let z=friction(p.m,G,p.F,p.mu,p.mu*p.ratio,p.mode==='slide');return[m('最大静止摩擦力',z.limit,'N'),m('現在の摩擦力',z.resist,'N'),m('合力',z.net,'N'),m('動摩擦係数',p.mu*p.ratio,'',3)]},
  ['引く力を0から徐々に増やして、摩擦力がどう変わるか見よう。','静止摩擦係数と動摩擦係数の違いを確認しよう。'],[L('引く力／静止摩擦',C.blue),L('動摩擦',C.orange),L('現在の値',C.green)]),
-sim(18,'圧力・水圧・浮力','水深によって圧力が変わることを、直方体の上面・下面で確かめよう。',['P = F/S','P = ρgh','Fᵦ = ρVg'],
+sim(18,'圧力・水圧・浮力','水深と水圧の関係、上下面の力の差、物体が浮く条件を確かめよう。',['P = F/S','P = ρgh','Fᵦ = ρVg'],
  [s('h','上面の深さ h₁',-.5,3,.1,.5,'m'),s('w','物体の高さ',.2,1.5,.1,.6,'m'),s('area','上下面の面積 S',.01,.2,.01,.1,'m²'),s('rho','液体の密度 ρ',800,1300,50,1000,'kg/m³')],
  (d,p)=>{let z=buoyancy(p.rho,G,p.h,p.w,p.area),scale=60,surf=64,top=surf+p.h*scale,bot=top+p.w*scale,w=60+Math.sqrt(p.area)*240,x=300-w/2;d.rect(38,surf,524,310,C.water,null);d.line(38,surf,562,surf,C.blue,2);d.text(45,surf-13,'液面 h = 0',C.blue,16);d.box(x,top,w,p.w*scale,'','#e9d8ba');let k=75/Math.max(1,z.F1,z.F2);if(z.F1)d.arrow(280,top,280,top+z.F1*k,C.orange,3);if(z.F2)d.arrow(320,bot,320,bot-z.F2*k,C.green,3);
  d.text(50,top+7,'h₁ = '+fmt(p.h)+' m',C.ink,17);d.text(50,bot+14,'h₂ = '+fmt(p.h+p.w)+' m',C.ink,17);d.line(142,top,x,top,C.muted,1,[4,4]);d.line(142,bot,x,bot,C.muted,1,[4,4]);
@@ -77,3 +78,8 @@ sim(21,'運動方程式③：斜面・摩擦','重力の分解と、摩擦を含
  p=>{const z=incline(p);return[m('垂直抗力',z.N,'N'),m('進行軸の合力',z.net,'N'),m('加速度',z.a,'m/s²')]},
  ['斜面の角度を0°に近づけ、平行方向の重力が小さくなることを確認しよう。','水平面では動摩擦力を差し引いた合力で加速度が決まる。'],[L('平行成分・外力',C.blue),L('重力・摩擦',C.orange),L('垂直抗力',C.green)])
 ]);
+
+const pressureLesson=lessons.find(l=>l.id===18);
+pressureLesson.simulationLabel='① 水圧と浮力';
+pressureLesson.variants=[floatingSimulation];
+export default lessons;

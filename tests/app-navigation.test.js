@@ -50,4 +50,26 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  location.hash='#lesson-39';events.hashchange();
  assert.equal(nodes['lesson-picker'].value,'39');
  assert.equal(cls(view,'lab-panel').length,1);
+ // The two simulations belong to lesson 18, not to a new lecture.
+ location.hash='#18';events.hashchange();
+ const tabs=cls(view,'simulation-choice');
+ assert.equal(tabs.length,2);assert.equal(tabs[0].attributes['aria-pressed'],'true');
+ const find=id=>document.getElementById(id);
+ const change=(id,val)=>{const input=find('control-'+id);input.value=String(val);input.emit('input')};
+ const metrics=()=>Object.fromEntries(cls(view,'metric').map(n=>[n.children[0].textContent,n.children[1].textContent]));
+ change('h',2);
+ assert.equal(find('control-rhoObject'),null);
+ tabs[1].emit('click');
+ assert.equal(tabs[1].attributes['aria-pressed'],'true');
+ assert.equal(nodes['lesson-picker'].value,'18');
+ assert.equal(metrics()['水面から出る高さ'],'0.32');
+ change('rhoObject',1000);assert.equal(metrics()['状態'],'中性浮力');assert.equal(metrics()['水面から出る高さ'],'0');
+ change('rhoObject',1500);assert.equal(metrics()['状態'],'沈む');
+ change('rhoObject',500);assert.equal(metrics()['水面から出る高さ'],'0.4');
+ change('h',3);assert.equal(metrics()['水面から出る高さ'],'0.4');
+ change('area',.2);assert.equal(metrics()['水面から出る高さ'],'0.4');
+ tabs[0].emit('click');assert.equal(Number(find('control-h').value),2);assert.equal(find('control-rhoObject'),null);
+ tabs[1].emit('click');assert.equal(Number(find('control-rhoObject').value),500);
+ cls(view,'reset')[0].emit('click');assert.equal(Number(find('control-rhoObject').value),600);assert.equal(metrics()['水面から出る高さ'],'0.32');
+
 });

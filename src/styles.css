@@ -67,3 +67,10 @@
  .home-group-title{font-size:18px}
  .home-catalog{gap:22px}
 }
+
+/* Multiple simulations within a single lecture */
+.simulation-switcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 16px;padding:5px;background:#e6edf2;border:1px solid #d5e0e9;border-radius:13px}
+.simulation-choice{min-width:0;min-height:46px;border:1px solid transparent;border-radius:9px;background:transparent;color:#526678;padding:9px 6px;font:inherit;font-size:14px;font-weight:650}
+.simulation-choice[aria-pressed="true"]{color:#fff;background:var(--nav);border-color:var(--nav);box-shadow:0 2px 5px #14283d17}
+.simulation-choice:hover:not([aria-pressed="true"]){background:#f5f9fc}
+.simulation-host{min-width:0}
