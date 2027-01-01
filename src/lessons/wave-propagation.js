@@ -6,7 +6,7 @@ import {slider as s,select as o,metric as m,sim} from './common.js';
 const amplitude=(value,min=.5)=>s('A','最大変位',min,4,.5,value,'cm');
 const speed=(max=3)=>s('v','波の速さ',.5,max,.1,1,'m/s');
 const time=(max,maxFor)=>({...s('t','経過時間 t',0,max,.05,0,'s'),...(maxFor?{maxFor}:{})});
-const anim={key:'t',rate:1,nearCanvas:true,restartAtEnd:true,pauseOnParameterChange:true,rewindLabel:'0秒に戻す'};
+const anim={key:'t',rate:1,nearCanvas:true,restartAtEnd:true,restartOnParameterChange:true,rewindLabel:'0秒に戻す'};
 const textMetric=(label,value,unit='')=>({label,value,unit});
 const labels=['A','B','C','D','E'];
 const eps=1e-9;
@@ -63,8 +63,6 @@ export const propagation=sim(33,'波の伝わり方①','4つの例題に合わ�
  [L('ひもの波形・点A/C/D/E',C.blue),L('点B',C.orange)],anim);
 propagation.simulationLabel='① 波の伝わり方';propagation.canvasHeight=395;
 propagation.metricSections=[['現在の状態',4],['各点が振動を始める時刻',5]];
-// Changing wave speed starts a new observation at t = 0; only its time limit follows v.
-propagation.onParameterChange=(p,key)=>{if(key==='v')p.t=0};
 
 export function readingState(p){
  const displacement=x=>sine(x,p.A,4);
@@ -121,7 +119,6 @@ export const waveTypes=sim(33,'連続波とパルス波','波源を一度だけ�
  ['例題3：初期値の波形Aは x = 3〜5 m にある半正弦のパルス波。初期状態の波形Bには山と谷が各4個ある。','速さ1 m/sで2秒再生すると、波形Aは右に2 m移動する。初期波形（破線）と比較しよう。','「波源からの発生」に切り替えると、ひもの左端（橙色の点）から波が作られる様子が見られる。連続波の場合、波源の振動は初めに負の向きに動く。'],
  [L('現在の波形',C.blue),L('移動前（例題モード）',C.slate),L('波源',C.orange)],anim);
 waveTypes.simulationLabel='③ 連続波・パルス波';waveTypes.canvasHeight=360;
-waveTypes.onParameterChange=(p,key)=>{if(key==='mode'||key==='kind')p.t=0};
 
 export function translationState(p){
  const distance=p.v*p.t,peak=2+distance,displacement=x=>triangle(x,peak,p.A),xmax=Math.max(7,Math.ceil(3+4*p.v),Math.ceil(peak+1));

@@ -1,12 +1,12 @@
 import {fmt,pulse,sine,reflectedPulse,clamp} from '../physics.js';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
-import {propagation} from './wave-propagation.js?v=0.20.1';
+import {propagation} from './wave-propagation.js?v=0.20.2';
 const A=(v=2)=>s('A','振幅 A',.5,4,.1,v,'cm');
 const lam=(v=4)=>s('lambda','波長 λ',2,8,.5,v,'cm');
 const T=(v=2)=>s('T','周期 T',.5,4,.1,v,'s');
 const time=(max=8,v=0)=>s('t','経過時間 t',0,max,.05,v,'s');
-const animation={key:'t',rate:1,loop:true};
+const animation={key:'t',rate:1,loop:true,restartOnParameterChange:true};
 const waveLeg=[L('波形',C.blue),L('観測点',C.orange)];
 export default group('波',[
 propagation,

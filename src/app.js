@@ -1,7 +1,7 @@
 import mechanics from './lessons/mechanics.js?v=0.8.0';
 import energy from './lessons/energy.js?v=0.13.0';
 import heat from './lessons/heat.js?v=0.19.0';
-import waves from './lessons/waves.js?v=0.20.1';
+import waves from './lessons/waves.js?v=0.20.2';
 import {Draw} from './draw.js?v=0.10.0';
 import {fmt,clamp} from './physics.js';
 import {normalizeNumber,sliderValue,keyboardValue} from './numeric-control.js?v=0.16.0';
@@ -88,8 +88,15 @@ function applyControl(c,value){
  const animation=active.animation;
  if(playing&&(animation?.key===c.id||animation?.restartOnParameterChange||animation?.pauseOnParameterChange))stop();
  values[c.id]=value;
- if(animation?.restartOnParameterChange&&animation.key!==c.id)values[animation.key]=controlMin(active.controls.find(x=>x.id===animation.key));
+ const restart=animation?.restartOnParameterChange&&animation.key!==c.id;
+ if(restart)values[animation.key]=controlMin(active.controls.find(x=>x.id===animation.key));
  active.onParameterChange?.(values,c.id);
+ // Reflect an explicit rewind even if the numeric time field still has focus (e.g. iOS).
+ // A lesson-specific hook may choose a different initial state, such as the measurement count.
+ if(restart){
+  const entry=$('out-'+animation.key);
+  if(entry){entry.value=String(values[animation.key]);entry.removeAttribute('aria-invalid')}
+ }
  refresh();
 }
 function control(c){

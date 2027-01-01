@@ -466,7 +466,7 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  assert.equal(find('limit-t').textContent,'3 s');nearNumber(metrics()['波の先端の移動距離'],0);
  exact('t',2.5);change('v',3);nearNumber(find('out-t').value,0);nearNumber(find('control-t').max,2);
  change('v',.5);nearNumber(find('out-t').value,0);nearNumber(find('control-t').max,12);
- exact('t',1);exact('A',3);nearNumber(find('out-t').value,1);
+ exact('t',1);exact('A',3);nearNumber(find('out-t').value,0);
 
  waveTabs[1].emit('click');exact('x',3);nearNumber(metrics()['観測点の変位'],-2);
  exact('A',3);nearNumber(metrics()['山と谷の変位の差'],6);
@@ -477,6 +477,60 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  find('play').emit('click');time=performance.now();for(let i=0;i<50;i++)tick(time+=100);
  assert.equal(frames.size,0);nearNumber(find('out-t').value,4);
  waveTabs[1].emit('click');nearNumber(find('out-x').value,3);nearNumber(find('out-A').value,3);
+ // Wave chapter: each of the 31 non-time parameters across the nine animated modes
+ // must stop playback and rewind both time controls, while manual time edits remain valid.
+ const waveCases=[
+  [33,0,0,['v','A']],
+  [33,2,0,['kind','mode','v','A']],
+  [33,3,0,['v','A','x']],
+  [34,0,1,['A','lambda','T','x']],
+  [35,0,0,['A','lambda','T']],
+  [36,0,0,['kind','A','lambda','T']],
+  [37,0,2,['A1','A2','v','x']],
+  [38,0,0,['A','lambda','T']],
+  [39,0,.65,['speed','A','width','x']]
+ ];
+ for(const [id,variant,initial,parameters] of waveCases){
+  location.hash='#'+id;events.hashchange();
+  if(variant)cls(view,'simulation-choice')[variant].emit('click');
+  nearNumber(find('out-t').value,initial);
+  assert.equal(frames.size,0);
+  for(const key of parameters){
+   const field=find('control-'+key),original=field.value;
+   const numeric=field.type==='range';
+   const next=numeric?(Number(original)===Number(field.max)?Number(field.min):Number(field.max)):field.children.find(o=>o.value!==original).value;
+   exact('t',1);nearNumber(find('out-t').value,1);
+   // Slider/select change while playing.
+   find('play').emit('click');assert.equal(frames.size,1);
+   time=performance.now();tick(time+=100);
+   change(key,next);
+   assert.equal(frames.size,0);assert.equal(find('play').textContent,'再生');
+   nearNumber(find('out-t').value,0);nearNumber(find('control-t').value,0);
+   if(numeric)nearNumber(field.value,next);else assert.equal(field.value,next);
+   // Direct numeric entry (or second selection) while paused.
+   exact('t',.65);nearNumber(find('out-t').value,.65);
+   if(numeric)exact(key,original);else change(key,original);
+   nearNumber(find('out-t').value,0);nearNumber(find('control-t').value,0);
+   assert.equal(frames.size,0);
+  }
+  exact('t',.65);nearNumber(find('out-t').value,.65);
+  find('play').emit('click');time=performance.now();tick(time+=100);
+  assert.ok(Number(find('out-t').value)>.65);
+  exact('t',1.25);nearNumber(find('control-t').value,1.25);assert.equal(frames.size,0);
+ }
+ // Retain the example time on initial load and explicitly rewind even when
+ // a numeric time field remains focused during another parameter change.
+ location.hash='#39';events.hashchange();nearNumber(find('out-t').value,.65);
+ document.activeElement=find('out-t');change('speed',3);
+ nearNumber(find('out-t').value,0);nearNumber(find('control-t').value,0);
+ document.activeElement=null;
+ // Preserve the approved exception: the pendulum keeps its position and playback.
+ location.hash='#27';events.hashchange();nearNumber(find('out-phase').value,.25);
+ exact('m',2);nearNumber(find('out-phase').value,.25);
+ find('play').emit('click');time=performance.now();tick(time+=100);
+ const phaseBefore=Number(find('out-phase').value);
+ change('theta',60);nearNumber(find('out-phase').value,phaseBefore);assert.equal(frames.size,1);
+ find('play').emit('click');assert.equal(frames.size,0);
  location.hash='#home';events.hashchange();assert.equal(frames.size,0);const q=find('home-search');q.value='鉛直方向のばね';q.emit('input');
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#26']);
  q.value='動滑車';q.emit('input');
