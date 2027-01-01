@@ -1,0 +1,73 @@
+import {G,rad,clamp,vector,add,magnitude,spring,friction,buoyancy,fmt} from '../physics.js';
+import {C,L,forceArrow} from '../draw.js';
+import {slider as s,select as o,metric as m,sim,group} from './common.js';
+const gravity=s('g','重力加速度 g',1.6,9.8,.1,9.8,'m/s²');
+const mass=(v=2)=>s('m','質量 m',.5,10,.5,v,'kg');
+const legends={forces:[L('力₁',C.blue),L('力₂',C.orange),L('合力',C.green)],contact:[L('加えた力',C.blue),L('接触力',C.orange)]};
+const balance=p=>p.f1-p.f2;
+const couple=p=>({a:p.F/(p.m1+p.m2),f:p.m2*p.F/(p.m1+p.m2)});
+const incline=p=>p.mode==='slope'?{N:p.m*G*Math.cos(rad(p.theta)),a:G*Math.sin(rad(p.theta)),f:0,net:p.m*G*Math.sin(rad(p.theta))}:{N:p.m*G,a:(p.F-p.mu*p.m*G)/p.m,f:p.mu*p.m*G,net:p.F-p.mu*p.m*G};
+export default group('力と運動',[
+sim(13,'力の表し方','2つの力を変えて、力の向き・大きさと合成を確認しよう。',['F = F₁ + F₂'],
+ [s('f1','力 F₁',0,10,.5,6,'N'),s('a1','向き θ₁',0,360,5,0,'°'),s('f2','力 F₂',0,10,.5,4,'N'),s('a2','向き θ₂',0,360,5,90,'°')],
+ (d,p)=>{const a=vector(p.f1,p.a1),b=vector(p.f2,p.a2),r=add(a,b),x=300,y=200,k=9;
+ d.line(28,y,572,y,C.grid,1);d.line(x,18,x,382,C.grid,1);d.text(565,y-15,'x',C.muted);d.text(x+12,22,'y',C.muted);
+ d.arrow(x,y,x+k*a.x,y-k*a.y,C.blue,4);d.arrow(x,y,x+k*b.x,y-k*b.y,C.orange,4);
+ d.line(x+k*a.x,y-k*a.y,x+k*r.x,y-k*r.y,C.muted,2,[6,5]);d.line(x+k*b.x,y-k*b.y,x+k*r.x,y-k*r.y,C.muted,2,[6,5]);
+ d.arrow(x,y,x+k*r.x,y-k*r.y,C.green,4);d.circle(x,y,5,C.ink);
+ d.text(28,365,'作用点を原点とした力のベクトル',C.muted,16);},
+ p=>{const a=add(vector(p.f1,p.a1),vector(p.f2,p.a2));return[m('合力の大きさ',magnitude(a),'N'),m('x 成分',a.x,'N'),m('y 成分',a.y,'N')]},
+ ['力の大きさが同じで逆向きにすると、合力はいくつになる？','2つの力を直角にして、合力とそれぞれの力を比べよう。'],legends.forces),
+sim(14,'力のつり合い','左右から加わる力を調節し、合力が0になる条件を見つけよう。',['ΣF = 0'],
+ [s('f1','右向きの力',0,20,1,10,'N'),s('f2','左向きの力',0,20,1,10,'N')],
+ (d,p)=>{d.ground();d.box(250,198,100,92,'物体');const k=8;d.arrow(300,230,300+p.f1*k,230,C.blue,4);d.arrow(300,260,300-p.f2*k,260,C.orange,4);d.text(300,142,Math.abs(balance(p))<.0001?'つり合い：合力 0 N':'つり合っていない',Math.abs(balance(p))<.001?C.green:C.orange,23,'center');const net=balance(p);d.arrow(300,100,300+net*k,100,C.green,4);d.text(300,66,'合力',C.green,16,'center');},
+ p=>[m('右向き',p.f1,'N'),m('左向き',p.f2,'N'),m('合力（右を正）',balance(p),'N')],
+ ['左右の力の大きさを等しくしてみよう。','大きさが変わっても合力が0なら、静止または等速直線運動を保つ。'],legends.forces),
+sim(15,'作用・反作用の法則','2つの物体が押し合う力を比較しよう。',['F(A→B) = −F(B→A)'],
+ [s('F','物体間の力',0,20,1,12,'N'),o('mode','力の種類',[['push','押す'],['pull','引く']])],
+ (d,p)=>{d.ground();d.box(118,180,182,110,'A','#d9eaf4');d.box(300,180,182,110,'B','#f8e6d3');let k=p.F*6,sign=p.mode==='push'?1:-1;
+ d.arrow(295,215,295-sign*k,215,C.orange,4);d.arrow(305,255,305+sign*k,255,C.blue,4);
+ d.text(210,133,'B が A に及ぼす力',C.orange,17,'center');d.text(390,133,'A が B に及ぼす力',C.blue,17,'center');
+ d.text(300,338,'別々の物体に働く、等しい大きさの力',C.muted,17,'center');},
+ p=>[m('A が受ける力',p.F,'N'),m('B が受ける力',p.F,'N'),m('2力の大きさの差',0,'N')],
+ ['力を変えても、作用と反作用の大きさは常に等しい。','2力は別々の物体に作用するので、同じ物体の力のつり合いとは異なる。'],[L('B→A',C.orange),L('A→B',C.blue)]),
+sim(16,'重力とばねの力','質量・ばね定数・重力加速度から、つり合いでのばねの伸びを調べよう。',['W = mg','F = kx'],
+ [mass(),s('k','ばね定数 k',50,300,10,100,'N/m'),gravity],
+ (d,p)=>{const x=spring(p.m,p.k,p.g),rest=93,yy=rest+Math.min(175,x*90);d.ground(130,31,340);d.line(300,31,300,45,C.slate,2);
+ d.spring(300,45,300,yy,9,13);d.box(252,yy,96,55,'m','#dceaf4');d.line(90,rest,460,rest,C.grid,1.4,[5,5]);d.text(82,rest,'自然長',C.muted,16,'right');
+ d.line(420,rest,420,yy,C.muted,1.8);d.text(430,(yy+rest)/2,fmt(x,3)+' m',C.ink,17);
+ d.arrow(275,yy+27,275,yy+27+30+Math.min(43,p.m*p.g*.4),C.orange,3);d.arrow(325,yy+27,325,yy+27-30-Math.min(43,p.m*p.g*.4),C.green,3);
+ d.text(120,350,'静止時：重力と弾性力の大きさは同じ',C.ink,17);},
+ p=>[m('重力',p.m*p.g,'N'),m('ばねの伸び',spring(p.m,p.k,p.g),'m',3),m('弾性力',p.m*p.g,'N')],
+ ['ばね定数が大きいほど、同じ物体でも伸びは小さくなる。','重力加速度を月面に近い1.6 m/s²にしてみよう。'],[L('重力',C.orange),L('弾性力',C.green)]),
+sim(17,'2つの摩擦力','静止摩擦力は引く力とともに増加し、限界を超えると動摩擦力になる。',['f₀ = μN','f′ = μ′N'],
+ [mass(),s('F','右向きの力 F',0,100,1,5,'N'),s('mu','静止摩擦係数 μ',.1,.8,.05,.5),s('ratio','動摩擦係数 / 静止摩擦係数',.2,.95,.05,.6),o('mode','物体の状態',[['rest','静止から引く'],['slide','すでに右へ滑っている']])],
+ (d,p)=>{let z=friction(p.m,G,p.F,p.mu,p.mu*p.ratio,p.mode==='slide'),k=120/Math.max(1,p.F,z.limit);d.ground(40,184,520);d.box(230,110,140,74,'物体');d.arrow(300,132,300+p.F*k,132,C.blue,4);d.arrow(300,159,300-z.resist*k,159,C.orange,4);d.text(300,72,z.sliding?'動摩擦力':'静止摩擦力',z.sliding?C.orange:C.green,24,'center');
+ const max=Math.max(10,z.limit*1.5,p.F*1.12),g=d.graph({xmax:max,ymin:0,ymax:Math.max(10,z.limit*1.25),left:69,right:563,top:235,bottom:337,xlabel:'引く力 [N]',ylabel:'摩擦力 [N]',xticks:3,yticks:2});
+ g.poly([[0,0],[z.limit,z.limit]],C.blue,3);g.poly([[z.limit,z.resist===z.limit?z.limit*p.ratio:z.limit*p.ratio],[max,z.limit*p.ratio]],C.orange,3);d.line(g.X(z.limit),g.Y(z.limit),g.X(z.limit),g.Y(z.limit*p.ratio),C.muted,1.6,[4,4]);d.circle(g.X(p.F),g.Y(z.resist),5,C.green);},
+ p=>{let z=friction(p.m,G,p.F,p.mu,p.mu*p.ratio,p.mode==='slide');return[m('最大静止摩擦力',z.limit,'N'),m('現在の摩擦力',z.resist,'N'),m('合力',z.net,'N'),m('動摩擦係数',p.mu*p.ratio,'',3)]},
+ ['引く力を0から徐々に増やして、摩擦力がどう変わるか見よう。','静止摩擦係数と動摩擦係数の違いを確認しよう。'],[L('引く力／静止摩擦',C.blue),L('動摩擦',C.orange),L('現在の値',C.green)]),
+sim(18,'圧力・水圧・浮力','水深によって圧力が変わることを、直方体の上面・下面で確かめよう。',['P = F/S','P = ρgh','Fᵦ = ρVg'],
+ [s('h','上面の深さ h₁',-.5,3,.1,.5,'m'),s('w','物体の高さ',.2,1.5,.1,.6,'m'),s('area','上下面の面積 S',.01,.2,.01,.1,'m²'),s('rho','液体の密度 ρ',800,1300,50,1000,'kg/m³')],
+ (d,p)=>{let z=buoyancy(p.rho,G,p.h,p.w,p.area),scale=60,surf=64,top=surf+p.h*scale,bot=top+p.w*scale,w=60+Math.sqrt(p.area)*240,x=300-w/2;d.rect(38,surf,524,310,C.water,null);d.line(38,surf,562,surf,C.blue,2);d.text(45,surf-13,'液面 h = 0',C.blue,16);d.box(x,top,w,p.w*scale,'','#e9d8ba');let k=75/Math.max(1,z.F1,z.F2);if(z.F1)d.arrow(280,top,280,top+z.F1*k,C.orange,3);if(z.F2)d.arrow(320,bot,320,bot-z.F2*k,C.green,3);
+ d.text(50,top+7,'h₁ = '+fmt(p.h)+' m',C.ink,17);d.text(50,bot+14,'h₂ = '+fmt(p.h+p.w)+' m',C.ink,17);d.line(142,top,x,top,C.muted,1,[4,4]);d.line(142,bot,x,bot,C.muted,1,[4,4]);
+ d.text(553,top-11,'上面 '+fmt(z.F1,1)+' N',C.orange,16,'right');d.text(553,bot+14,'下面 '+fmt(z.F2,1)+' N',C.green,16,'right');},
+ p=>{const z=buoyancy(p.rho,G,p.h,p.w,p.area);return[m('上面の水圧',z.P1,'Pa'),m('下面の水圧',z.P2,'Pa'),m('上向きの浮力',z.B,'N'),m('水中の体積',z.V,'m³',3)]},
+ ['物体全体を水中に入れたまま深さを変えると、両面の水圧は大きくなる。','一方で水中の体積が一定なら、上向きと下向きの力の差（浮力）は一定。大気圧を差し引いた値を表示している。'],[L('上面の水による力',C.orange),L('下面の水による力',C.green)]),
+sim(19,'運動方程式①','合力と質量を変更し、加速度を求めよう。',['ma = ΣF'],
+ [mass(),s('F','右向きの力 F₁',0,30,1,12,'N'),s('R','左向きの力 F₂',0,30,1,4,'N')],
+ (d,p)=>{const a=(p.F-p.R)/p.m,k=5;d.ground(35,270,530);d.box(255,195,90,75,'m');d.arrow(300,214,300+p.F*k,214,C.blue,4);d.arrow(300,247,300-p.R*k,247,C.orange,4);d.arrow(300,125,300+clamp(a*15,-220,220),125,C.green,4);d.text(300,92,'a = '+fmt(a)+' m/s²',C.green,20,'center');d.text(300,329,'右向きを正とする',C.muted,17,'center');},
+ p=>[m('合力',p.F-p.R,'N'),m('質量',p.m,'kg'),m('加速度',(p.F-p.R)/p.m,'m/s²')],
+ ['合力を2倍にすると加速度は？','同じ合力で質量だけ2倍にすると、加速度はどうなる？'],[L('右向きの力',C.blue),L('左向きの力',C.orange),L('加速度',C.green)]),
+sim(20,'運動方程式②：2物体','接触した2物体を押す力と、物体間で働く力の大きさを考えよう。',['(M + m)a = F','ma = f'],
+ [s('m1','物体 A の質量 M',1,10,.5,3,'kg'),s('m2','物体 B の質量 m',1,10,.5,2,'kg'),s('F','外力 F',0,50,1,20,'N')],
+ (d,p)=>{const z=couple(p),k=2.8;d.ground();d.box(180,190,120,100,'A');d.box(300,190,120,100,'B','#f8e6d3');d.arrow(45,216,45+p.F*k,216,C.blue,4);d.text(45,190,'F',C.blue,20);d.arrow(300,219,300-z.f*k,219,C.orange,3);d.arrow(300,258,300+z.f*k,258,C.orange,3);d.arrow(215,116,215+clamp(z.a*20,0,180),116,C.green,4);d.arrow(355,116,355+clamp(z.a*20,0,180),116,C.green,4);d.text(300,78,'共通の加速度 a',C.green,21,'center');d.text(300,340,'摩擦は無視する',C.muted,17,'center');},
+ p=>{const z=couple(p);return[m('共通の加速度',z.a,'m/s²'),m('接触力 f',z.f,'N'),m('A の合力',p.F-z.f,'N'),m('B の合力',z.f,'N')]},
+ ['AとBの質量を変えると、接触力はどう変わる？','物体ごとの運動方程式を立てて、共通の加速度を確認しよう。'],[...legends.contact,L('加速度',C.green)]),
+sim(21,'運動方程式③：斜面・摩擦','重力の分解と、摩擦を含む運動方程式を確認しよう。',['ma = mg sinθ','N = mg cosθ','ma = F − f′'],
+ [o('mode','状況',[['slope','滑らかな斜面'],['flat','粗い水平面（右へ滑走中）']]),mass(),s('theta','傾斜角 θ',0,60,5,30,'°'),s('F','水平な引く力（水平面）',0,50,1,20,'N'),s('mu','動摩擦係数（水平面）',.1,.8,.05,.3)],
+ (d,p)=>{const z=incline(p);if(p.mode==='slope'){let th=rad(p.theta),cx=300,cy=205,len=250,ux=Math.cos(th),uy=-Math.sin(th),nx=-Math.sin(th),ny=-Math.cos(th);d.line(cx-len*ux,cy-len*uy,cx+len*ux,cy+len*uy,C.slate,3);let ctx=d.ctx;ctx.save();ctx.translate(cx,cy);ctx.rotate(-th);d.box(-45,-66,90,66,'m');ctx.restore();const bx=cx+nx*33,by=cy+ny*33,k=95/Math.max(p.m*G,1);d.arrow(bx,by,bx,by+p.m*G*k,C.orange,4);d.arrow(bx,by,bx+nx*z.N*k,by+ny*z.N*k,C.green,3);d.arrow(bx,by,bx-ux*z.net*k,by-uy*z.net*k,C.blue,3);d.text(24,345,'斜面に平行な重力成分：'+fmt(z.net)+' N',C.blue,18);}
+ else{d.ground();d.box(250,200,100,90,'m');const k=110/Math.max(1,p.F,z.f);d.arrow(300,226,300+p.F*k,226,C.blue,4);d.arrow(300,261,300-z.f*k,261,C.orange,4);d.text(300,126,'右向きを正とした a = '+fmt(z.a)+' m/s²',C.green,19,'center');}},
+ p=>{const z=incline(p);return[m('垂直抗力',z.N,'N'),m('進行軸の合力',z.net,'N'),m('加速度',z.a,'m/s²')]},
+ ['斜面の角度を0°に近づけ、平行方向の重力が小さくなることを確認しよう。','水平面では動摩擦力を差し引いた合力で加速度が決まる。'],[L('平行成分・外力',C.blue),L('重力・摩擦',C.orange),L('垂直抗力',C.green)])
+]);

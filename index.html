@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12263a">
+  <meta name="description" content="物理基礎の各講を、パラメータを動かして学べるインタラクティブ教材。">
+  <title>物理ラボ | 物理基礎シミュレーション</title>
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner"><a class="brand" href="#" aria-label="物理ラボ ホーム"><span class="brand-mark" aria-hidden="true">φ</span><span>物理ラボ<small>物理基礎</small></span></a><span class="version">第13〜39講</span></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-label="講一覧">
+      <div class="side-header"><p class="eyebrow">講を選ぶ</p><label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="講番号・キーワード" aria-label="講を検索"></label></div>
+      <nav id="lesson-nav"></nav>
+    </aside>
+    <main id="main" class="main">
+      <div class="mobile-nav"><label for="lesson-picker">講を選択</label><select id="lesson-picker"></select></div>
+      <div id="lesson-view" aria-live="off"></div>
+      <footer><span>物理ラボ</span><span>物理基礎・自学用シミュレーション</span></footer>
+    </main>
+  </div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
