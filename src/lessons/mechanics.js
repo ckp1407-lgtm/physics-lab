@@ -18,26 +18,32 @@ sim(13,'力の表し方','2つの力を変えて、力の向き・大きさと�
  d.text(28,365,'作用点を原点とした力のベクトル',C.muted,16);},
  p=>{const a=add(vector(p.f1,p.a1),vector(p.f2,p.a2));return[m('合力の大きさ',magnitude(a),'N'),m('x 成分',a.x,'N'),m('y 成分',a.y,'N')]},
  ['力の大きさが同じで逆向きにすると、合力はいくつになる？','2つの力を直角にして、合力とそれぞれの力を比べよう。'],legends.forces),
-sim(14,'力のつり合い','左右から加わる力を調節し、合力が0になる条件を見つけよう。',['ΣF = 0'],
+sim(14,'力のつり合い','同一直線上の左右の力を調節し、つり合いの条件を確認しよう。',['ΣF = 0'],
  [s('f1','右向きの力',0,20,1,10,'N'),s('f2','左向きの力',0,20,1,10,'N')],
- (d,p)=>{d.ground();d.box(250,198,100,92,'物体');const k=8;d.arrow(300,230,300+p.f1*k,230,C.blue,4);d.arrow(300,260,300-p.f2*k,260,C.orange,4);d.text(300,142,Math.abs(balance(p))<.0001?'つり合い：合力 0 N':'つり合っていない',Math.abs(balance(p))<.001?C.green:C.orange,23,'center');const net=balance(p);d.arrow(300,100,300+net*k,100,C.green,4);d.text(300,66,'合力',C.green,16,'center');},
+ (d,p)=>{d.ground();d.box(250,198,100,92,'');const k=8,y=244;d.text(300,216,'物体',C.ink,19,'center');d.line(85,y,515,y,C.muted,1,[5,5]);d.arrow(300,y,300+p.f1*k,y,C.blue,4);d.arrow(300,y,300-p.f2*k,y,C.orange,4);d.circle(300,y,3,C.ink);d.text(300,142,Math.abs(balance(p))<.0001?'つり合い：合力 0 N':'つり合っていない',Math.abs(balance(p))<.001?C.green:C.orange,23,'center');const net=balance(p);d.arrow(300,100,300+net*k,100,C.green,4);d.text(300,66,'合力',C.green,16,'center');},
  p=>[m('右向き',p.f1,'N'),m('左向き',p.f2,'N'),m('合力（右を正）',balance(p),'N')],
- ['左右の力の大きさを等しくしてみよう。','大きさが変わっても合力が0なら、静止または等速直線運動を保つ。'],legends.forces),
-sim(15,'作用・反作用の法則','2つの物体が押し合う力を比較しよう。',['F(A→B) = −F(B→A)'],
- [s('F','物体間の力',0,20,1,12,'N'),o('mode','力の種類',[['push','押す'],['pull','引く']])],
- (d,p)=>{d.ground();d.box(118,180,182,110,'A','#d9eaf4');d.box(300,180,182,110,'B','#f8e6d3');let k=p.F*6,sign=p.mode==='push'?1:-1;
- d.arrow(295,215,295-sign*k,215,C.orange,4);d.arrow(305,255,305+sign*k,255,C.blue,4);
+ ['左右の力の大きさを等しくしてみよう。','2力のつり合いには、大きさが等しく、向きが反対で、作用線が同一直線上にあることが必要。鉛直方向の力はつり合っているとする。'],legends.forces),
+sim(15,'作用・反作用の法則','2つの物体が互いに及ぼす力を比較しよう。',['F(A→B) = −F(B→A)'],
+ [s('F','物体間の力',0,20,1,12,'N'),o('mode','力の種類',[['push','押す'],['pull','引き合う']])],
+ (d,p)=>{d.ground();const y=235,k=p.F*6,push=p.mode==='push';
+ const a=push?{x:118,w:182}:{x:76,w:150},b=push?{x:300,w:182}:{x:374,w:150};
+ d.box(a.x,180,a.w,110,'','#d9eaf4');d.box(b.x,180,b.w,110,'','#f8e6d3');
+ d.text(a.x+a.w/2,205,'A',C.ink,19,'center');d.text(b.x+b.w/2,205,'B',C.ink,19,'center');
+ d.line(58,y,542,y,C.muted,1,[5,5]);
+ const ax=push?300:a.x+a.w/2,bx=push?300:b.x+b.w/2,sign=push?1:-1;
+ d.arrow(ax,y,ax-sign*k,y,C.orange,4);d.arrow(bx,y,bx+sign*k,y,C.blue,4);
+ d.circle(ax,y,3,C.ink);if(bx!==ax)d.circle(bx,y,3,C.ink);
  d.text(210,133,'B が A に及ぼす力',C.orange,17,'center');d.text(390,133,'A が B に及ぼす力',C.blue,17,'center');
- d.text(300,338,'別々の物体に働く、等しい大きさの力',C.muted,17,'center');},
+ d.text(300,338,'別々の物体に働く、同一直線上の力',C.muted,17,'center');},
  p=>[m('A が受ける力',p.F,'N'),m('B が受ける力',p.F,'N'),m('2力の大きさの差',0,'N')],
- ['力を変えても、作用と反作用の大きさは常に等しい。','2力は別々の物体に作用するので、同じ物体の力のつり合いとは異なる。'],[L('B→A',C.orange),L('A→B',C.blue)]),
+ ['この図の作用・反作用は同一直線上にあり、大きさが等しく、向きが反対。','2力は別々の物体に作用するので、同じ物体の力のつり合いとは異なる。'],[L('B→A',C.orange),L('A→B',C.blue)]),
 sim(16,'重力とばねの力','質量・ばね定数・重力加速度から、つり合いでのばねの伸びを調べよう。',['W = mg','F = kx'],
  [mass(),s('k','ばね定数 k',50,300,10,100,'N/m'),gravity],
  (d,p)=>{const x=spring(p.m,p.k,p.g),rest=93,yy=rest+Math.min(175,x*90);d.ground(130,31,340);d.line(300,31,300,45,C.slate,2);
- d.spring(300,45,300,yy,9,13);d.box(252,yy,96,55,'m','#dceaf4');d.line(90,rest,460,rest,C.grid,1.4,[5,5]);d.text(82,rest,'自然長',C.muted,16,'right');
+ d.spring(300,45,300,yy,9,13);d.box(252,yy,96,55,'','#dceaf4');d.text(322,yy+27,'m',C.ink,19,'center');d.line(90,rest,460,rest,C.grid,1.4,[5,5]);d.text(82,rest,'自然長',C.muted,16,'right');
  d.line(420,rest,420,yy,C.muted,1.8);d.text(430,(yy+rest)/2,fmt(x,3)+' m',C.ink,17);
- d.arrow(275,yy+27,275,yy+27+30+Math.min(43,p.m*p.g*.4),C.orange,3);d.arrow(325,yy+27,325,yy+27-30-Math.min(43,p.m*p.g*.4),C.green,3);
- d.text(120,350,'静止時：重力と弾性力の大きさは同じ',C.ink,17);},
+ const y=yy+27,k=30+Math.min(43,p.m*p.g*.4);d.arrow(300,y,300,y+k,C.orange,3);d.arrow(300,y,300,y-k,C.green,3);d.circle(300,y,3,C.ink);
+ d.text(120,385,'静止時：重力と弾性力の大きさは同じ',C.ink,17);},
  p=>[m('重力',p.m*p.g,'N'),m('ばねの伸び',spring(p.m,p.k,p.g),'m',3),m('弾性力',p.m*p.g,'N')],
  ['ばね定数が大きいほど、同じ物体でも伸びは小さくなる。','重力加速度を月面に近い1.6 m/s²にしてみよう。'],[L('重力',C.orange),L('弾性力',C.green)]),
 sim(17,'2つの摩擦力','静止摩擦力は引く力とともに増加し、限界を超えると動摩擦力になる。',['f₀ = μN','f′ = μ′N'],
@@ -56,12 +62,12 @@ sim(18,'圧力・水圧・浮力','水深によって圧力が変わることを
  ['物体全体を水中に入れたまま深さを変えると、両面の水圧は大きくなる。','一方で水中の体積が一定なら、上向きと下向きの力の差（浮力）は一定。大気圧を差し引いた値を表示している。'],[L('上面の水による力',C.orange),L('下面の水による力',C.green)]),
 sim(19,'運動方程式①','合力と質量を変更し、加速度を求めよう。',['ma = ΣF'],
  [mass(),s('F','右向きの力 F₁',0,30,1,12,'N'),s('R','左向きの力 F₂',0,30,1,4,'N')],
- (d,p)=>{const a=(p.F-p.R)/p.m,k=5;d.ground(35,270,530);d.box(255,195,90,75,'m');d.arrow(300,214,300+p.F*k,214,C.blue,4);d.arrow(300,247,300-p.R*k,247,C.orange,4);d.arrow(300,125,300+clamp(a*15,-220,220),125,C.green,4);d.text(300,92,'a = '+fmt(a)+' m/s²',C.green,20,'center');d.text(300,329,'右向きを正とする',C.muted,17,'center');},
+ (d,p)=>{const a=(p.F-p.R)/p.m,k=5;d.ground(35,270,530);d.box(255,195,90,75,'');d.text(300,209,'m',C.ink,19,'center');d.arrow(300,232.5,300+p.F*k,232.5,C.blue,4);d.arrow(300,232.5,300-p.R*k,232.5,C.orange,4);d.circle(300,232.5,3,C.ink);d.arrow(300,125,300+clamp(a*15,-220,220),125,C.green,4);d.text(300,92,'a = '+fmt(a)+' m/s²',C.green,20,'center');d.text(300,329,'右向きを正とする',C.muted,17,'center');},
  p=>[m('合力',p.F-p.R,'N'),m('質量',p.m,'kg'),m('加速度',(p.F-p.R)/p.m,'m/s²')],
  ['合力を2倍にすると加速度は？','同じ合力で質量だけ2倍にすると、加速度はどうなる？'],[L('右向きの力',C.blue),L('左向きの力',C.orange),L('加速度',C.green)]),
 sim(20,'運動方程式②：2物体','接触した2物体を押す力と、物体間で働く力の大きさを考えよう。',['(M + m)a = F','ma = f'],
  [s('m1','物体 A の質量 M',1,10,.5,3,'kg'),s('m2','物体 B の質量 m',1,10,.5,2,'kg'),s('F','外力 F',0,50,1,20,'N')],
- (d,p)=>{const z=couple(p),k=2.8;d.ground();d.box(180,190,120,100,'A');d.box(300,190,120,100,'B','#f8e6d3');d.arrow(45,216,45+p.F*k,216,C.blue,4);d.text(45,190,'F',C.blue,20);d.arrow(300,219,300-z.f*k,219,C.orange,3);d.arrow(300,258,300+z.f*k,258,C.orange,3);d.arrow(215,116,215+clamp(z.a*20,0,180),116,C.green,4);d.arrow(355,116,355+clamp(z.a*20,0,180),116,C.green,4);d.text(300,78,'共通の加速度 a',C.green,21,'center');d.text(300,340,'摩擦は無視する',C.muted,17,'center');},
+ (d,p)=>{const z=couple(p),k=Math.min(4,108/Math.max(1,p.F+z.f)),y=240;d.ground();d.box(180,190,120,100,'');d.box(300,190,120,100,'','#f8e6d3');d.text(240,212,'A',C.ink,19,'center');d.text(360,212,'B',C.ink,19,'center');d.arrow(180,y,180+p.F*k,y,C.blue,4);d.text(180,265,'F',C.blue,20,'center');d.arrow(300,y,300-z.f*k,y,C.orange,3);d.arrow(300,y,300+z.f*k,y,C.orange,3);d.circle(180,y,3,C.ink);d.circle(300,y,3,C.ink);d.arrow(215,116,215+clamp(z.a*20,0,180),116,C.green,4);d.arrow(355,116,355+clamp(z.a*20,0,180),116,C.green,4);d.text(300,78,'共通の加速度 a',C.green,21,'center');d.text(300,340,'摩擦は無視する',C.muted,17,'center');},
  p=>{const z=couple(p);return[m('共通の加速度',z.a,'m/s²'),m('接触力 f',z.f,'N'),m('A の合力',p.F-z.f,'N'),m('B の合力',z.f,'N')]},
  ['AとBの質量を変えると、接触力はどう変わる？','物体ごとの運動方程式を立てて、共通の加速度を確認しよう。'],[...legends.contact,L('加速度',C.green)]),
 sim(21,'運動方程式③：斜面・摩擦','重力の分解と、摩擦を含む運動方程式を確認しよう。',['ma = mg sinθ','N = mg cosθ','ma = F − f′'],
