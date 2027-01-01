@@ -1,7 +1,7 @@
 import {fmt,pulse,sine,reflectedPulse,clamp} from '../physics.js';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
-import {propagation} from './wave-propagation.js?v=0.20.0';
+import {propagation} from './wave-propagation.js?v=0.20.1';
 const A=(v=2)=>s('A','振幅 A',.5,4,.1,v,'cm');
 const lam=(v=4)=>s('lambda','波長 λ',2,8,.5,v,'cm');
 const T=(v=2)=>s('T','周期 T',.5,4,.1,v,'s');

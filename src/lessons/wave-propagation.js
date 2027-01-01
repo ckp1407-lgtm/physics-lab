@@ -63,6 +63,8 @@ export const propagation=sim(33,'波の伝わり方①','4つの例題に合わ�
  [L('ひもの波形・点A/C/D/E',C.blue),L('点B',C.orange)],anim);
 propagation.simulationLabel='① 波の伝わり方';propagation.canvasHeight=395;
 propagation.metricSections=[['現在の状態',4],['各点が振動を始める時刻',5]];
+// Changing wave speed starts a new observation at t = 0; only its time limit follows v.
+propagation.onParameterChange=(p,key)=>{if(key==='v')p.t=0};
 
 export function readingState(p){
  const displacement=x=>sine(x,p.A,4);

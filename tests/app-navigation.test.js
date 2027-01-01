@@ -462,6 +462,12 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  exact('t',2);nearNumber(metrics()['点Bの変位'],2);nearNumber(metrics()['点Bの水平移動距離'],0);
  find('play').emit('click');time=performance.now();tick(time+=100);
  exact('v',2);assert.equal(frames.size,0);nearNumber(metrics()['点Bが振動を始める時刻'],.5);
+ nearNumber(find('out-t').value,0);nearNumber(find('control-t').value,0);nearNumber(find('control-t').max,3);nearNumber(find('out-t').max,3);
+ assert.equal(find('limit-t').textContent,'3 s');nearNumber(metrics()['波の先端の移動距離'],0);
+ exact('t',2.5);change('v',3);nearNumber(find('out-t').value,0);nearNumber(find('control-t').max,2);
+ change('v',.5);nearNumber(find('out-t').value,0);nearNumber(find('control-t').max,12);
+ exact('t',1);exact('A',3);nearNumber(find('out-t').value,1);
+
  waveTabs[1].emit('click');exact('x',3);nearNumber(metrics()['観測点の変位'],-2);
  exact('A',3);nearNumber(metrics()['山と谷の変位の差'],6);
  waveTabs[2].emit('click');exact('t',2);nearNumber(metrics()['山の位置'],6);
