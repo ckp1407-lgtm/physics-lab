@@ -1,4 +1,4 @@
-import mechanics from './lessons/mechanics.js?v=0.6.0';
+import mechanics from './lessons/mechanics.js?v=0.7.0';
 import energy from './lessons/energy.js';
 import heat from './lessons/heat.js';
 import waves from './lessons/waves.js';
@@ -116,7 +116,7 @@ function refresh(){
   if(input&&c.options===undefined)input.setAttribute('aria-valuetext',fmt(values[c.id],3)+(c.unit?' '+c.unit:''));
  }
  // Only controls relevant to the selected simulation mode are shown.
- const visibility={21:{theta:values.mode==='slope',F:values.mode==='flat',mu:values.mode==='flat'},28:{H:values.mode==='track',pos:values.mode==='track',v:values.mode==='rough',mu:values.mode==='rough',distance:values.mode==='rough'},32:{Q:values.mode==='first',W:values.mode==='first',qin:values.mode==='engine',eff:values.mode==='engine'}}[current.id]||{};
+ const visibility={28:{H:values.mode==='track',pos:values.mode==='track',v:values.mode==='rough',mu:values.mode==='rough',distance:values.mode==='rough'},32:{Q:values.mode==='first',W:values.mode==='first',qin:values.mode==='engine',eff:values.mode==='engine'}}[current.id]||{};
  for(const [key,show] of Object.entries(visibility)){const child=$('control-'+key)?.closest('.control');if(child)child.hidden=!show}
  const results=active.readout(values),readouts=$('readouts');readouts.replaceChildren();
  for(const r of results){const node=el('div','metric'),v=el('div','metric-value',r.value);if(r.unit)v.append(el('small','',r.unit));node.append(el('div','metric-label',r.label),v);readouts.append(node)}

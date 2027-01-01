@@ -1,11 +1,11 @@
-import {G,clamp} from './physics.js';
+import {G,clamp,rad} from './physics.js';
 
 // 1D translation on a horizontal surface; right is positive.
 // Both coefficients are nonnegative and the kinetic coefficient cannot exceed
 // the static coefficient. A smooth surface has both effective coefficients 0.
-export function horizontalMotion(m,F,{surface='smooth',muS=0,muK=0,motion='rest',g=G}={}){
+export function horizontalMotion(m,F,{surface='smooth',muS=0,muK=0,motion='rest',g=G,normal=m*g}={}){
  const rough=surface==='rough',s=rough?Math.max(0,muS):0,k=rough?clamp(muK,0,s):0;
- const N=m*g,limit=s*N;
+ const N=normal,limit=s*N;
  const moving=motion==='right'||motion==='left';
  const starts=!moving&&Math.abs(F)>limit+1e-10;
  const direction=moving?(motion==='right'?1:-1):starts?Math.sign(F):0;
@@ -14,6 +14,14 @@ export function horizontalMotion(m,F,{surface='smooth',muS=0,muK=0,motion='rest'
  const type=!rough?'なし':direction===0?'静止摩擦':'動摩擦';
  const state=direction===0?'静止':starts?(direction>0?'右へ動き出す':'左へ動き出す'):(direction>0?'右へ滑走中':'左へ滑走中');
  return {N,limit,rough,muS:s,muK:k,resistance,net,a:net/m,direction,starts,state,type};
+}
+
+// A stationary incline descends to the right. Forces along it are signed
+// positive downhill (rightwards at zero degrees); the applied force is parallel.
+export function inclineMotion(m,theta,F,settings={}){
+ const g=settings.g??G,weight=m*g,parallel=weight*Math.sin(rad(theta)),normal=weight*Math.cos(rad(theta));
+ const z=horizontalMotion(m,parallel+F,{...settings,g,normal});
+ return {...z,weight,parallel,normal,F,drive:parallel+F};
 }
 
 // For two adjacent blocks pushed from the left: same surface coefficients,

@@ -1,6 +1,6 @@
 import floatingSimulation from './floating.js?v=0.4.0';
 import {G,rad,clamp,vector,add,magnitude,spring,friction,buoyancy,fmt} from '../physics.js';
-import {horizontalAt,coupledAt,motionBounds,MOTION_DURATION} from '../surface-motion.js?v=0.6.0';
+import {horizontalAt,coupledAt,inclineMotion,motionBounds,MOTION_DURATION} from '../surface-motion.js?v=0.7.0';
 import {C,L,forceArrow} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
 const gravity=s('g','重力加速度 g',1.6,9.8,.1,9.8,'m/s²');
@@ -38,7 +38,7 @@ function drawTrack(d,track,z,groundY){
  d.text(300,344,'位置 x [m]（● 現在位置）',C.muted,16,'center');
  d.text(300,368,'変位 '+fmt(clean(z.x),2)+' m　／　経過時間 '+fmt(z.time,2)+' s',C.ink,19,'center');
 }
-const incline=p=>p.mode==='slope'?{N:p.m*G*Math.cos(rad(p.theta)),a:G*Math.sin(rad(p.theta)),f:0,net:p.m*G*Math.sin(rad(p.theta))}:{N:p.m*G,a:(p.F-p.mu*p.m*G)/p.m,f:p.mu*p.m*G,net:p.F-p.mu*p.m*G};
+const incline=p=>inclineMotion(p.m,p.theta,p.F,p);
 const lessons=group('力と運動',[
 sim(13,'力の表し方','2つの力を変えて、力の向き・大きさと合成を確認しよう。',['F = F₁ + F₂'],
  [s('f1','力 F₁',0,10,.5,6,'N'),s('a1','向き θ₁',0,360,5,0,'°'),s('f2','力 F₂',0,10,.5,4,'N'),s('a2','向き θ₂',0,360,5,90,'°')],
@@ -121,12 +121,45 @@ sim(20,'運動方程式②：2物体','2物体を押す力・摩擦力・接触�
  p=>{const z=coupledAt(p.m1,p.m2,p.F,p);return[m('共通の加速度',clean(z.a),'m/s²'),m(z.staticExample?'接触力 f（静止時の例）':'接触力 f',z.f,'N'),m('共通の速度',clean(z.velocity),'m/s'),m('共通の変位',clean(z.x),'m'),m('状態',z.state),m('摩擦の種類',z.type),
  m('A の摩擦力（左向き）',Math.abs(z.frictionA),'N'),m('B の摩擦力（左向き）',Math.abs(z.frictionB),'N'),m('最大静止摩擦力（全体）',z.limit,'N'),m('A の合力',clean(z.netA),'N'),m('B の合力',clean(z.netB),'N')]},
  ['2物体は同じ材質・水平面で、共通の静止摩擦係数と動摩擦係数を用い、回転せず接触を保つとする。','静止から押すと、全体の最大静止摩擦力 μ(M＋m)g を超えたときに動き出す。すでに滑っていれば動摩擦力が働く。停止後は静止摩擦の条件を再判定する。','右向きを正とし、f_A、f_B は左向きの摩擦力の大きさ。2物体別々の運動方程式から加速度と接触力を求めよう。','静止時の接触力・各物体の静止摩擦力は、この条件だけでは一意には決まらない。図と数値は静止摩擦力を質量比で分配した一例。','滑っている場合、共通の動摩擦係数なら接触力は f＝mF/(M＋m) となる。摩擦係数を変えても接触力が変わらない理由を考えよう。','3秒間の運動を観察する。位置の目盛りは再生中は固定し、物体のサイズは模式的に描く。'],[...legends.contact,L('摩擦力',C.purple),L('加速度',C.green)],translationAnimation),
-sim(21,'運動方程式③：斜面・摩擦','重力の分解と、摩擦を含む運動方程式を確認しよう。',['ma = mg sinθ','N = mg cosθ','ma = F − f′'],
- [o('mode','状況',[['slope','滑らかな斜面'],['flat','粗い水平面（右へ滑走中）']]),mass(),s('theta','傾斜角 θ',0,60,5,30,'°'),s('F','水平な引く力（水平面）',0,50,1,20,'N'),s('mu','動摩擦係数（水平面）',.1,.8,.05,.3)],
- (d,p)=>{const z=incline(p);if(p.mode==='slope'){let th=rad(p.theta),cx=300,cy=205,len=250,ux=Math.cos(th),uy=-Math.sin(th),nx=-Math.sin(th),ny=-Math.cos(th);d.line(cx-len*ux,cy-len*uy,cx+len*ux,cy+len*uy,C.slate,3);let ctx=d.ctx;ctx.save();ctx.translate(cx,cy);ctx.rotate(-th);d.box(-45,-66,90,66,'m');ctx.restore();const bx=cx+nx*33,by=cy+ny*33,k=95/Math.max(p.m*G,1);d.arrow(bx,by,bx,by+p.m*G*k,C.orange,4);d.arrow(bx,by,bx+nx*z.N*k,by+ny*z.N*k,C.green,3);d.arrow(bx,by,bx-ux*z.net*k,by-uy*z.net*k,C.blue,3);d.text(24,345,'斜面に平行な重力成分：'+fmt(z.net)+' N',C.blue,18);}
- else{d.ground();d.box(250,200,100,90,'m');const k=110/Math.max(1,p.F,z.f);d.arrow(300,226,300+p.F*k,226,C.blue,4);d.arrow(300,261,300-z.f*k,261,C.orange,4);d.text(300,126,'右向きを正とした a = '+fmt(z.a)+' m/s²',C.green,19,'center');}},
- p=>{const z=incline(p);return[m('垂直抗力',z.N,'N'),m('進行軸の合力',z.net,'N'),m('加速度',z.a,'m/s²')]},
- ['斜面の角度を0°に近づけ、平行方向の重力が小さくなることを確認しよう。','水平面では動摩擦力を差し引いた合力で加速度が決まる。'],[L('平行成分・外力',C.blue),L('重力・摩擦',C.orange),L('垂直抗力',C.green)])
+sim(21,'運動方程式③：斜面・摩擦','傾斜角と面の種類を変えて、重力の分解・摩擦力・加速度を確かめよう。',['ma = mg sinθ + F + fₓ','N = mg cosθ','f₀ = μN　 f′ = μ′N'],
+ [...surfaceControls(),mass(),s('theta','傾斜角 θ（0°で水平面）',0,60,5,30,'°'),s('F','面に沿う外力 F（右向き正）',-50,50,1,0,'N'),
+ o('motion','物体の状態',[['rest','静止から力を加える'],['right','すでに右（斜面下向き）へ滑っている'],['left','すでに左（斜面上向き）へ滑っている']])],
+ (d,p)=>{
+  const z=incline(p),th=rad(p.theta),ux=Math.cos(th),uy=Math.sin(th),nx=Math.sin(th),ny=-Math.cos(th);
+  const cx=188,cy=207,len=140,bx=cx+nx*28,by=cy+ny*28,k=86/Math.max(1,z.weight,Math.abs(p.F),Math.abs(z.resistance));
+  d.text(300,25,z.state+'　／　'+(z.rough?z.type:'摩擦なし'),z.direction===0?C.ink:C.green,22,'center');
+  d.text(300,58,'a = '+fmt(clean(z.a))+' m/s²（右向き正）',C.green,20,'center');
+  const ctx=d.ctx;ctx.save();ctx.translate(cx,cy);ctx.rotate(th);
+  floor(d,z.rough,-len,0,2*len);d.box(-42,-56,84,56,'');d.text(-25,-39,'m',C.ink,17,'center');ctx.restore();
+  // Horizontal reference and actual angle, on the downhill end of the plane.
+  const ex=cx+len*ux,ey=cy+len*uy;
+  d.line(ex-58,ey,ex,ey,C.muted,1.3,[4,4]);
+  if(p.theta>0){const r=28;d.path(Array.from({length:21},(_,i)=>{const a=th*i/20;return[ex-r*Math.cos(a),ey-r*Math.sin(a)]}),C.muted,1.5);}
+  d.text(25,325,'θ = '+p.theta+'°',C.muted,17);
+  // Actual forces (not the gravity components): all to the same force scale.
+  d.arrow(bx,by,bx,by+z.weight*k,C.orange,4);
+  d.arrow(bx,by,bx+nx*z.N*k,by+ny*z.N*k,C.green,4);
+  if(Math.abs(p.F)>1e-9)d.arrow(bx,by,bx+ux*p.F*k,by+uy*p.F*k,C.blue,4);
+  if(Math.abs(z.resistance)>1e-9)d.arrow(cx,cy,cx+ux*z.resistance*k,cy+uy*z.resistance*k,C.purple,4);
+  d.circle(bx,by,3,C.ink);
+  // Show gravity decomposition separately, avoiding drawing the components
+  // as additional applied forces on the free-body diagram.
+  d.line(370,84,370,310,C.grid,1.5);
+  d.text(480,97,'重力の分解',C.ink,18,'center');
+  const gx=472,gy=145,w=95,px=gx+ux*Math.sin(th)*w,py=gy+uy*Math.sin(th)*w;
+  const qx=gx-nx*Math.cos(th)*w,qy=gy-ny*Math.cos(th)*w;
+  d.line(px,py,gx,gy+w,C.muted,1.3,[4,4]);d.line(qx,qy,gx,gy+w,C.muted,1.3,[4,4]);
+  d.arrow(gx,gy,gx,gy+w,C.orange,3.5);
+  if(p.theta>0)d.arrow(gx,gy,px,py,C.blue,3);
+  if(p.theta>0)d.arrow(gx,gy,qx,qy,C.purple,3);d.circle(gx,gy,3,C.ink);
+  d.text(480,262,'平行成分 '+fmt(z.parallel)+' N',C.blue,17,'center');
+  d.text(480,286,'垂直成分 '+fmt(z.normal)+' N',C.purple,17,'center');
+  d.text(300,350,'合力 '+fmt(clean(z.net))+' N　／　摩擦力 '+fmt(Math.abs(z.resistance))+' N',C.ink,19,'center');
+  d.text(300,379,'右（斜面下向き）を正とする',C.muted,16,'center');
+ },
+ p=>{const z=incline(p);return[m('加速度（右向き正）',clean(z.a),'m/s²'),m('面に沿う合力（右向き正）',clean(z.net),'N'),m('重力',z.weight,'N'),m('重力の平行成分',z.parallel,'N'),m('重力の垂直成分',z.normal,'N'),m('垂直抗力',z.N,'N'),m('摩擦力（右向き正）',clean(z.resistance),'N'),m('最大静止摩擦力',z.limit,'N'),m('摩擦の種類',z.type),m('状態',z.state)]},
+ ['傾斜角を0°にすれば水平面になる。外力 F は面に平行で、右向き（斜面下向き）を正とする。負の値なら左向き。','滑らかな面では摩擦力は0。外力が0なら a＝g sinθ。垂直抗力は N＝mg cosθ。','粗い面で静止しているときは、重力の平行成分と外力の和の大きさが最大静止摩擦力 μN 以下なら静止する。限界を超えると動き出す。','すでに滑っている場合、動摩擦力 μ′N は速度と反対向き。加速度は合力の方向で決まる。fₓ は符号付きの摩擦力。','動摩擦係数は静止摩擦係数以下に制限し、滑らかな面に切り替えても設定値は保持する。右側の図は重力の成分だけを示す。'],
+ [L('外力 F',C.blue),L('重力 mg',C.orange),L('垂直抗力 N',C.green),L('摩擦力',C.purple)])
 ]);
 
 const pressureLesson=lessons.find(l=>l.id===18);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {horizontalMotion,coupledMotion,horizontalAt,coupledAt,motionBounds,MOTION_DURATION} from '../src/surface-motion.js';
+import {horizontalMotion,coupledMotion,inclineMotion,horizontalAt,coupledAt,motionBounds,MOTION_DURATION} from '../src/surface-motion.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b)),`${a} != ${b}`);
 const rough={surface:'rough',muS:.5,muK:.3,g:10};
 
@@ -89,5 +89,34 @@ test('描画範囲は全極端条件で運動を含む・有限値であり、�
    assert.ok(z.x>=lo-1e-8&&z.x<=hi+1e-8);assert.ok(Number.isFinite(z.velocity)&&Number.isFinite(z.a));
    near(z.net,m*z.a);
   }
+ }
+});
+
+test('第21講：0°では水平面の運動方程式と一致する',()=>{
+ for(const surface of ['smooth','rough'])for(const motion of ['rest','right','left'])for(const F of [-20,-6,0,6,20]){
+  const p={...rough,surface,motion};
+  const a=inclineMotion(2,0,F,p),b=horizontalMotion(2,F,p);
+  for(const k of ['N','limit','resistance','net','a','direction'])near(a[k],b[k]);
+  assert.equal(a.type,b.type);near(a.parallel,0);
+ }
+});
+test('第21講：滑らかな斜面と外力、重力の分解',()=>{
+ for(const theta of [0,5,30,60])for(const F of [-20,0,20]){
+  const z=inclineMotion(2,theta,F,{...rough,surface:'smooth'});
+  near(z.N,20*Math.cos(theta*Math.PI/180));near(z.parallel,20*Math.sin(theta*Math.PI/180));
+  near(z.a,(F+z.parallel)/2);near(z.resistance,0);near(z.limit,0);
+  near(Math.hypot(z.parallel,z.normal),z.weight);
+ }
+});
+test('第21講：静止摩擦の限界・動摩擦・外力の相殺',()=>{
+ const theta=30,N=20*Math.cos(Math.PI/6);
+ const held=inclineMotion(2,theta,0,{...rough,muS:.6});near(held.a,0);near(held.resistance,-10);assert.equal(held.type,'静止摩擦');
+ const down=inclineMotion(2,theta,0,rough);near(down.a,(10-.3*N)/2);assert.equal(down.starts,true);
+ const canceled=inclineMotion(2,theta,-10,rough);near(canceled.a,0);near(canceled.resistance,0);
+ const up=inclineMotion(2,theta,-25,rough);near(up.a,(-15+.3*N)/2);assert.equal(up.direction,-1);
+ const boundary=inclineMotion(2,theta,.5*N-10,rough);near(boundary.a,0);assert.equal(boundary.direction,0);
+ for(const motion of ['left','right']){
+  const z=inclineMotion(2,theta,-10,{...rough,motion});
+  near(z.resistance,(motion==='left'?1:-1)*.3*N);near(z.net,z.resistance);
  }
 });

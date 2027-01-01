@@ -145,6 +145,28 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
   change('t',1);cls(view,'animation-timing')[0].children[0].children[1].emit('click');nearNumber(find('control-t').value,0);
 
  }
+
+ // Lesson 21 is a single incline model, with 0 degrees representing a horizontal plane.
+ location.hash='#21';events.hashchange();
+ assert.equal(find('control-mode'),null);
+ assert.equal(find('control-mu'),null);
+ const surface21=find('control-surface'),muS21=find('control-muS'),muK21=find('control-muK');
+ assert.equal(surface21.value,'smooth');assert.equal(muS21.disabled,true);assert.equal(muK21.disabled,true);
+ const acceleration=()=>metrics()['加速度（右向き正）'];
+ nearNumber(acceleration(),4.9);
+ change('theta',0);nearNumber(acceleration(),0);nearNumber(metrics()['垂直抗力'],19.6);
+ change('F',20);nearNumber(acceleration(),10);
+ change('surface','rough');assert.equal(muS21.disabled,false);assert.equal(muK21.disabled,false);
+ nearNumber(acceleration(),7.55);
+ change('F',5);nearNumber(acceleration(),0);assert.equal(metrics()['摩擦の種類'],'静止摩擦');
+ change('motion','right');nearNumber(acceleration(),.05);
+ change('motion','left');nearNumber(acceleration(),4.95);
+ change('theta',30);change('F',0);change('motion','rest');assert.ok(Number(acceleration())>0);
+ change('muS',.8);nearNumber(acceleration(),0);
+ change('muK',.7);change('muS',.3);nearNumber(muK21.value,.3);nearNumber(muK21.max,.3);
+ change('surface','smooth');assert.equal(muS21.disabled,true);assert.equal(muK21.disabled,true);nearNumber(acceleration(),4.9);
+ change('surface','rough');nearNumber(muS21.value,.3);nearNumber(muK21.value,.3);
+ cls(view,'reset')[0].emit('click');assert.equal(surface21.value,'smooth');nearNumber(acceleration(),4.9);
  function nearNumber(a,b){assert.ok(Math.abs(Number(a)-b)<1e-8,`${a} != ${b}`)}
 
 });
