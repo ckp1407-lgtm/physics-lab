@@ -1,3 +1,4 @@
+import {compareSim,removal,rough,up} from './incline-lab.js?v=0.21.13';
 import {push,friction,both,separate} from './two-body-lab.js?v=0.21.12';
 import {inertia,acceleration,falling,planar,vertical} from './newton-motion.js?v=0.21.11';
 import frictionLab from './friction-lab.js?v=0.21.8';
@@ -152,4 +153,7 @@ lessons[newtonIndex]={...inertia,group:newtonLesson.group,title:newtonLesson.tit
 const twoBodyLesson=lessons.find(l=>l.id===20);
 twoBodyLesson.simulationLabel='① 2つの物体の運動方程式';
 twoBodyLesson.variants=[push,friction,both,separate];
+const inclineLesson=lessons.find(l=>l.id===21);
+inclineLesson.simulationLabel='① 斜面上の運動';
+inclineLesson.variants=[compareSim,removal,rough,up];
 export default lessons;
