@@ -302,9 +302,41 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  find('play').emit('click');tabs[2].emit('click');assert.equal(frames.size,0);
  tabs[3].emit('click');assert.equal(metrics()['状態'],'中性浮力');
 
+ // Lesson 19: six independent simulations, exact inputs, animation and live readouts.
+ {
+  location.hash='#19';events.hashchange();
+  const modes=cls(view,'simulation-choice');
+  assert.deepEqual(modes.map(b=>b.textContent),['① 合力と運動','② 運動方程式の導出','③ 水平面上の運動','④ 自由落下','⑤ 直角に交わる力','⑥ 鉛直方向の運動']);
+  const cells=()=>find('comparison-rows').children.map(tr=>tr.children.map(td=>td.textContent));
+  const row=label=>cells().find(r=>r[0]===label);
+  for(const [idx,param,value] of [[0,'vB',-3.23],[3,'H',14.7],[4,'Fx',-5.3],[5,'F',19.6]]){
+   modes[idx].emit('click');
+   find('play').emit('click');time=performance.now();for(let i=0;i<5;i++)tick(time+=100);
+   assert.ok(Number(find('control-t').value)>0);
+   exact18(param,value);nearNumber(find('out-'+param).value,value);
+   nearNumber(find('out-t').value,0);assert.equal(frames.size,0);assert.equal(find('play').textContent,'再生');
+   exact18('t',.75);nearNumber(find('control-t').value,.75);
+  }
+  modes[0].emit('click');nearNumber(find('out-vB').value,-3.23);exact18('t',2);
+  assert.deepEqual(row('変位 [m]'),['変位 [m]','0','-6.46','-10']);
+  modes[1].emit('click');nearNumber(metrics()['加速度 a = F/m'],3);
+  find('action-newton-unit').emit('click');nearNumber(find('out-m').value,1);nearNumber(find('out-F').value,1);nearNumber(metrics()['加速度 a = F/m'],1);
+  change('mode','mass');exact18('m',2);nearNumber(metrics()['加速度 a = F/m'],.5);
+  modes[2].emit('click');assert.equal(find('control-surface').value,'smooth');
+  modes[3].emit('click');nearNumber(find('out-H').value,14.7);exact18('g',0);nearNumber(find('control-t').max,5);nearNumber(find('control-t').value,0);assert.deepEqual(row('到達時間 [s]'),['到達時間 [s]','到達しない','到達しない']);
+  exact18('g',9.8);const hit=Number(find('control-t').max);nearNumber(hit,Math.sqrt(3));
+  exact18('t',hit);assert.equal(metrics()['状態'],'地面到達直前');assert.deepEqual(row('地面からの高さ [m]'),['地面からの高さ [m]','0','0']);
+  find('play').emit('click');nearNumber(find('out-t').value,0);modes[4].emit('click');assert.equal(frames.size,0);
+  exact18('Fx',-6);exact18('Fy',-8);nearNumber(metrics()['合力の大きさ'],10);nearNumber(metrics()['合力の角度（東 0°・反時計回り）'],233.13);
+  exact18('Fx',0);exact18('Fy',0);assert.equal(metrics()['合力の角度（東 0°・反時計回り）'],'向きなし');
+  modes[5].emit('click');nearNumber(metrics()['加速度（上向き正）'],0);exact18('v0',2);exact18('t',3);nearNumber(metrics()['変位（上向き正）'],6);
+  cls(view,'reset')[0].emit('click');nearNumber(find('out-F').value,24.6);nearNumber(find('out-t').value,0);
+ }
+
  // Both lecture surfaces toggle the actual HTML disabled state, not just the style.
  for(const id of [19,20]){
   location.hash='#'+id;events.hashchange();
+  if(id===19)cls(view,'simulation-choice')[2].emit('click');
   const surf=find('control-surface'),muS=find('control-muS'),muK=find('control-muK');
   assert.equal(surf.value,'smooth');assert.equal(muS.disabled,true);assert.equal(muK.disabled,true);assert.equal(find('out-muS').disabled,true);assert.equal(find('out-muK').disabled,true);
   nearNumber(metrics()[id===19?'加速度（右向き正）':'共通の加速度'],4);

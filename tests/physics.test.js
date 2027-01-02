@@ -32,7 +32,7 @@ test('全27講のIDと初期値・最小値・最大値での描画・結果チ�
 
 test('力のつり合い・作用反作用：同一直線上に描画する',()=>{
  const arrows=(lecture,p={})=>{
-  const base=mechanics.find(l=>l.id===lecture),l=lecture===16?base.variants[2]:base,result=[];
+  const base=mechanics.find(l=>l.id===lecture),l=lecture===16||lecture===19?base.variants[lecture===16?2:1]:base,result=[];
   const d={arrow:(x,y,u,v,c)=>result.push({x,y,u,v,c})};
   for(const f of ['ground','box','text','line','circle','spring','rect','path'])d[f]=()=>{};
   l.draw(d,{...Object.fromEntries(l.controls.map(c=>[c.id,c.value])),...p});

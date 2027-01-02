@@ -1,3 +1,4 @@
+import {inertia,acceleration,falling,planar,vertical} from './newton-motion.js?v=0.21.11';
 import frictionLab from './friction-lab.js?v=0.21.8';
 import gravitySpringLesson from './gravity-spring.js?v=0.21.7';
 import actionReactionLesson from './action-reaction.js?v=0.21.5';
@@ -142,4 +143,9 @@ const floatingVariant={...floatingSimulation,simulationLabel:'④ 浮く・沈�
 lessons[pressureIndex]={...pressureDensity,group:pressureLesson.group,title:pressureLesson.title,
  subtitle:'圧力・密度、水圧の導出、浮力、浮く条件とおもりを載せたときの変化を確かめよう。',
  variants:[waterColumn,pressureLesson,floatingVariant,loadedFloat]};
+const newtonIndex=lessons.findIndex(l=>l.id===19),newtonLesson=lessons[newtonIndex];
+newtonLesson.simulationLabel='③ 水平面上の運動';
+lessons[newtonIndex]={...inertia,group:newtonLesson.group,title:newtonLesson.title,
+ subtitle:'合力と運動、運動方程式の関係、水平面上の運動、自由落下、直交する力、鉛直方向の運動を確かめよう。',
+ variants:[acceleration,newtonLesson,falling,planar,vertical]};
 export default lessons;
