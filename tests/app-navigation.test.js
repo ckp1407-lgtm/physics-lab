@@ -763,6 +763,36 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#26']);
  q.value='動滑車';q.emit('input');
  assert.deepEqual(cls(view,'home-lesson-card').map(a=>a.href),['#23']);
+ // Every problem preset is rendered as a separate button and executes the real
+ // app handler. Replaying before each click must stop the animation and rewind.
+ let presetClicks=0;
+ for(let id=13;id<=21;id++){
+  location.hash='#'+id;events.hashchange();
+  const choices=cls(view,'simulation-choice');
+  for(const choice of choices){
+   choice.emit('click');
+   const grid=cls(view,'problem-presets-grid')[0];
+   assert.ok(grid&&grid.children.length,id+' '+choice.textContent);
+   for(const button of grid.children){
+    const play=find('play');
+    if(play&&!play.disabled){
+     play.emit('click');time=performance.now();tick(time+=100);
+    }
+    button.emit('click');presetClicks++;
+    if(play){
+     assert.equal(play.textContent,'再生');assert.equal(frames.size,0);
+     nearNumber(find('control-t').value,0);nearNumber(find('out-t').value,0);
+    }
+    for(const r of findAll(view,n=>n.type==='range'))nearNumber(find('out-'+r.dataset.key).value,r.value);
+   }
+  }
+ }
+ assert.equal(presetClicks,191);
+ // Restore the question state and keep the existing answer-reveal action separate.
+ location.hash='#13';events.hashchange();cls(view,'simulation-choice')[1].emit('click');
+ find('action-reveal-forces').emit('click');
+ cls(view,'problem-presets-grid')[0].children[0].emit('click');
+ assert.equal(find('action-reveal-forces').textContent,'力を表示する');
  // All 27 lectures and all variant modes have one editable number field per range.
  for(let id=13;id<=39;id++){
   location.hash='#'+id;events.hashchange();

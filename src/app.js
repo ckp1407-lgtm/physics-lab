@@ -1,4 +1,4 @@
-import mechanics from './lessons/mechanics.js?v=0.21.13';
+import mechanics from './lessons/mechanics.js?v=0.21.15';
 import energy from './lessons/energy.js?v=0.21.14';
 import heat from './lessons/heat.js?v=0.19.0';
 import waves from './lessons/waves.js?v=0.20.2';
@@ -326,13 +326,26 @@ function renderLab(host,mode,states){
  }
  canvas=el('canvas');if(active.canvasHeight){canvas.style.aspectRatio='600 / '+active.canvasHeight;canvas.style.minHeight='0';canvas.style.maxHeight='none';}canvas.setAttribute('role','img');viz.append(canvas);
  const legend=el('div','legend');for(const item of active.legend){let t=el('span'),dot=el('span','dot');dot.style.background=item.color;t.append(dot,document.createTextNode(item.name));legend.append(t)}if(active.legend.length)viz.append(legend);
- if(active.actionButtons){
-  const row=el('div','play-row');
-  for(const action of active.actionButtons){
+ if(active.actionButtons?.length){
+  const createActionButton=action=>{
    const b=el('button','',action.label(values));b.id='action-'+action.id;b.type='button';
-   b.addEventListener('click',()=>{if(action.disabledWhen?.(values)||action.hiddenWhen?.(values))return;if(action.pauseAnimation)stop();action.run(values);refresh()});row.append(b);
+   b.addEventListener('click',()=>{
+    if(action.disabledWhen?.(values)||action.hiddenWhen?.(values))return;
+    if(action.problemPreset)document.activeElement?.blur?.();
+    if(action.pauseAnimation)stop();action.run(values);refresh();
+   });
+   return b;
+  };
+  const problems=active.actionButtons.filter(a=>a.problemPreset),other=active.actionButtons.filter(a=>!a.problemPreset);
+  if(problems.length){
+   const section=el('section','problem-presets'),heading=el('h3','problem-presets-title','問題の条件を設定');
+   const row=el('div','problem-presets-grid');
+   for(const action of problems)row.append(createActionButton(action));
+   section.append(heading,row,el('p','problem-presets-note',problems.some(a=>a.label(values).includes('確認'))?'指定のない量は代表値です。「確認」は解答後の確認用です。':'指定のない量は代表値です。'));viz.append(section);
   }
-  viz.append(row);
+  if(other.length){
+   const row=el('div','play-row');for(const action of other)row.append(createActionButton(action));viz.append(row);
+  }
  }
  body.append(viz);
  controlsEl=el('div','controls');controlsEl.append(el('h3','','パラメータ'));

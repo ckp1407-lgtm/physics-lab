@@ -59,7 +59,7 @@ function block(d,x,y,w,h,color=C.blue){
 }
 
 const gravitySim=sim(16,'重力とばねの力','質量と重力、ばねの変形と弾性力、つり合いを4つのシミュレーションで確かめよう。',['W = mg','F = kx'],
- [o('mode','比較方法',[['planets','地球・月・火星'],['custom','任意の重力加速度']]),mass('m','質量 m',.1,15,6),hideUnless(gravity(),'custom')],
+ [o('mode','比較方法',[['planets','地球・月・火星'],['custom','任意の重力加速度']]),{...mass('m','質量 m',.1,15,6),step:.05},hideUnless(gravity(),'custom')],
  (d,p)=>{
   const data=gravityComparison(p),sf=1.65;
   for(const [i,{name,g,W}] of data.entries()){

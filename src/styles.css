@@ -166,3 +166,13 @@ html.standalone-refresh,html.standalone-refresh body{overscroll-behavior-y:none}
 .answer-solution{margin:12px 0 0;line-height:1.7;font-size:15px;overflow-wrap:anywhere}
 .answer-solution p{margin:6px 0}
 .answer-final{font-weight:650;color:#135d84}
+
+/* Worksheet presets use a separate wrapping grid; permanent controls and
+   playback remain in their original position and are never squeezed. */
+.problem-presets{margin:6px 0 12px;padding:12px;border:1px solid #dce7ef;border-radius:10px;background:#f7fbfe}
+.problem-presets-title{font-size:13px;color:#496076;margin:0 0 9px;font-weight:650}
+.problem-presets-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr));gap:7px}
+.problem-presets-grid button{min-height:44px;padding:7px 6px;border:1px solid #bacee0;border-radius:8px;background:#fff;color:#1d608e;font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.problem-presets-grid button:active{background:#1d608e;color:#fff}
+@media(max-width:650px){.problem-presets{padding:10px 8px}.problem-presets-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr))}}
+.problem-presets-note{font-size:11px;color:var(--muted);line-height:1.5;margin:8px 0 0}

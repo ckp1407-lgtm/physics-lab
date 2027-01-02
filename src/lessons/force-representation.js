@@ -30,7 +30,7 @@ function dashedArrow(d,x,y,u,v,color){
 }
 const quickAngles=[0,90,180,270];
 const first=sim(13,'力の表し方','力の三要素・物体が受ける力・力の合成と分解を確認しよう。',['力の三要素：大きさ・向き・作用点'],
- [s('F','力 F',0,20,.1,10,'N'),{...s('angle','力の向き θ',0,360,.1,0,'°'),presets:quickAngles},s('px','作用点の水平位置',-2,2,.5,0,'マス'),s('py','作用点の鉛直位置',-1,1,.5,0,'マス')],
+ [s('F','力 F',0,20,.1,10,'N'),{...s('angle','力の向き θ',0,360,.1,0,'°'),presets:quickAngles},s('px','作用点の水平位置',-2.5,2.5,.5,0,'マス'),s('py','作用点の鉛直位置',-1,1,.5,0,'マス')],
  (d,p)=>{
   const {x,y}=origin,k=scale1,px=x+p.px*k,py=y-p.py*k,a=components(p.F,p.angle);
   grid(d,x,y,k,520,false);

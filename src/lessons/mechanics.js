@@ -1,11 +1,12 @@
+import {withProblemPresets} from './problem-presets.js?v=0.21.15';
 import {compareSim,removal,rough,up} from './incline-lab.js?v=0.21.13';
 import {push,friction,both,separate} from './two-body-lab.js?v=0.21.12';
 import {inertia,acceleration,falling,planar,vertical} from './newton-motion.js?v=0.21.11';
-import frictionLab from './friction-lab.js?v=0.21.8';
-import gravitySpringLesson from './gravity-spring.js?v=0.21.7';
+import frictionLab from './friction-lab.js?v=0.21.15';
+import gravitySpringLesson from './gravity-spring.js?v=0.21.15';
 import actionReactionLesson from './action-reaction.js?v=0.21.5';
-import forceRepresentationLesson from './force-representation.js?v=0.21.4';
-import forceBalanceLesson from './force-balance.js?v=0.21.3';
+import forceRepresentationLesson from './force-representation.js?v=0.21.15';
+import forceBalanceLesson from './force-balance.js?v=0.21.15';
 import {pressureDensity,waterColumn,loadedFloat} from './pressure-lab.js?v=0.21.10';
 import floatingSimulation from './floating.js?v=0.4.0';
 import {G,rad,clamp,buoyancy,fmt} from '../physics.js';
@@ -60,7 +61,7 @@ sim(18,'圧力・水圧・浮力','水深と水圧の関係、上下面の力の
  p=>{const z=buoyancy(p.rho,G,p.h,p.w,p.area);return[m('上面の水圧',z.P1,'Pa'),m('下面の水圧',z.P2,'Pa'),m('上向きの浮力',z.B,'N'),m('水中の体積',z.V,'m³',3)]},
  ['物体全体を水中に入れたまま深さを変えると、両面の水圧は大きくなる。','一方で水中の体積が一定なら、上向きと下向きの力の差（浮力）は一定。大気圧を差し引いた値を表示している。'],[L('上面の水による力',C.orange),L('下面の水による力',C.green)]),
 sim(19,'運動方程式①','面や摩擦係数、加える力を変えて、再生しながら物体の運動を観察しよう。',['ma = F₁ − F₂ + fₓ','f₀ = μN','f′ = μ′N'],
- [mass(),s('F','右向きの力 F₁',0,30,1,12,'N'),s('R','左向きの力 F₂',0,30,1,4,'N'),...surfaceControls(),motionControl(true),initialSpeed(),elapsed()],
+ [mass(),s('F','右向きの力 F₁',0,30,.1,12,'N'),s('R','左向きの力 F₂',0,30,1,4,'N'),...surfaceControls(),motionControl(true),initialSpeed(),elapsed()],
  (d,p)=>{const sample=t=>horizontalAt(p.m,p.F-p.R,p,t),z=sample(p.t??0),track=trackView(sample,135,465),x=track.X(z.x),k=Math.min(5,100/Math.max(1,p.F,p.R,Math.abs(z.resistance)));
  floor(d,z.rough,35,260,530);d.box(x-45,185,90,75,'');d.text(x,199,'m',C.ink,19,'center');
  d.arrow(x,222.5,x+p.F*k,222.5,C.blue,4);d.arrow(x,222.5,x-p.R*k,222.5,C.orange,4);d.circle(x,222.5,3,C.ink);
@@ -156,4 +157,4 @@ twoBodyLesson.variants=[push,friction,both,separate];
 const inclineLesson=lessons.find(l=>l.id===21);
 inclineLesson.simulationLabel='① 斜面上の運動';
 inclineLesson.variants=[compareSim,removal,rough,up];
-export default lessons;
+export default withProblemPresets(lessons);
