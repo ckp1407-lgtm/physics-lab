@@ -1,3 +1,4 @@
+import {push,friction,both,separate} from './two-body-lab.js?v=0.21.12';
 import {inertia,acceleration,falling,planar,vertical} from './newton-motion.js?v=0.21.11';
 import frictionLab from './friction-lab.js?v=0.21.8';
 import gravitySpringLesson from './gravity-spring.js?v=0.21.7';
@@ -148,4 +149,7 @@ newtonLesson.simulationLabel='③ 水平面上の運動';
 lessons[newtonIndex]={...inertia,group:newtonLesson.group,title:newtonLesson.title,
  subtitle:'合力と運動、運動方程式の関係、水平面上の運動、自由落下、直交する力、鉛直方向の運動を確かめよう。',
  variants:[acceleration,newtonLesson,falling,planar,vertical]};
+const twoBodyLesson=lessons.find(l=>l.id===20);
+twoBodyLesson.simulationLabel='① 2つの物体の運動方程式';
+twoBodyLesson.variants=[push,friction,both,separate];
 export default lessons;
