@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import lesson,{gravityComparison,hookeState,springComparison,hangingEquilibrium} from '../src/lessons/gravity-spring.js';
+import lesson,{gravityComparison,hookeState,springComparison,hangingEquilibrium,horizontalForceScale} from '../src/lessons/gravity-spring.js';
 const defaults=l=>Object.fromEntries(l.controls.map(c=>[c.id,c.value]));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' != '+b);
 function drawing(l,p){
- const a=[],paths=[],texts=[],lines=[];
+ const a=[],paths=[],texts=[],lines=[],rects=[];
  const d={arrow:(x,y,u,v,color)=>a.push({x,y,u,v,color,length:Math.hypot(u-x,v-y)}),path:(points,color)=>paths.push({points,color})};
  d.text=(x,y,label,color,size,align='left')=>texts.push({x,y,label,size,align});
  d.line=(x,y,u,v)=>lines.push({x,y,u,v});
- for(const f of ['rect','circle','ground'])d[f]=()=>{};
- l.draw(d,p);return {a,paths,texts,lines};
+ d.rect=(x,y,w,h)=>rects.push({x,y,w,h});
+ for(const f of ['circle','ground'])d[f]=()=>{};
+ l.draw(d,p);return {a,paths,texts,lines,rects};
 }
 test('第16講① 質量が不変、重力はgに比例、矢印の固定縮尺',()=>{
  const p=defaults(lesson),q=gravityComparison(p);
@@ -26,19 +27,44 @@ test('第16講② フックの法則、伸びと縮み、自然長、一定の�
   const params={...p,L},q=hookeState(params),{a,paths}=drawing(l,params);
   near(q.F,F);assert.equal(paths[0].points.length,paths[1].points.length);
   if(F===0)assert.equal(a.length,0);
-  else {near(a[0].u-a[0].x,2*F);near(a[0].v,a[0].y)}
+  else {near(a[0].u-a[0].x,horizontalForceScale([F]).sf*F);near(a[0].v,a[0].y)}
  }
+ assert.ok(drawing(l,p).a[0].length>=8*4);
 });
-test('第16講③ 同じ伸び／同じ力の比較、矢印の縮尺が独立',()=>{
+test('第16講③ 同じ伸び／同じ力の比較、共通縮尺と力の比率',()=>{
  const l=lesson.variants[1],p=defaults(l);
  assert.deepEqual(springComparison(p),[{k:80,x:5,F:4},{k:120,x:5,F:6}]);
  const a=drawing(l,p).a,b=drawing(l,{...p,kA:160}).a;
- near(a[0].length,8);near(a[1].length,12);near(b[0].length,16);assert.deepEqual(a[1],b[1]);
+ near(a[0].length,32);near(a[1].length,48);near(a[0].length/a[1].length,4/6);near(b[0].length/b[1].length,8/6);
  const f={...p,mode:'force'},q=springComparison(f);
  assert.deepEqual(q,[{k:80,x:15,F:12},{k:120,x:10,F:12}]);
- const r=drawing(l,f).a;near(r[0].length,24);near(r[1].length,24);
+ const r=drawing(l,f).a;near(r[0].length,12*horizontalForceScale([12,12]).sf);near(r[1].length,r[0].length);
  const harder=drawing(l,{...f,kB:240}).a;near(harder[1].length,r[1].length);
  assert.equal(drawing(l,{...p,x:0}).a.length,0);assert.equal(drawing(l,{...f,F:0}).a.length,0);
+});
+test('第16講②・③ 横長の物体、ばねの描画縮尺、全範囲で矢印と基準目盛りの整合',()=>{
+ const [deformation,comparison]=lesson.variants;
+ function check(l,p,forces,ends,scaleY){
+  const {a,paths,rects,lines}=drawing(l,p),{sf,reference}=horizontalForceScale(forces);
+  assert.ok(Number.isFinite(sf)&&sf>0&&reference>0&&sf*reference<=100+1e-8);
+  assert.ok(lines.some(r=>r.y===scaleY&&r.v===scaleY&&r.u===574&&Math.abs(r.u-r.x-sf*reference)<1e-8));
+  for(let i=0,j=0;i<2;i++){
+   const r=rects[i];assert.ok(r.w>=2*r.h&&r.x+r.w<=590);
+   near(r.x,ends[i]);near(paths[i].points.at(-1)[0],r.x);
+   const force=forces[i];if(!force)continue;
+   const v=a[j++];near(v.x,r.x+r.w/2);near(v.y,r.y+r.h/2);near(v.v,v.y);near(v.u-v.x,sf*force);
+   assert.ok(v.u>=r.x+5&&v.u<=r.x+r.w-5);
+  }
+  assert.equal(a.length,forces.filter(f=>f!==0).length);
+ }
+ const d=defaults(deformation),c=defaults(comparison);
+ for(const L0 of [5,10,15,30])for(let L=1;L<=60;L++)for(const k of [20,40,50,120,300]){
+  const p={...d,L0,L,k};check(deformation,p,[0,hookeState(p).F],[38+7*L0,38+7*L],359);
+ }
+ for(const kA of [40,80,120,300])for(const kB of [40,80,120,300])for(let n=0;n<=20;n+=.5)for(const mode of ['stretch','force']){
+  const p={...c,mode,kA,kB,x:n,F:n},q=springComparison(p);
+  check(comparison,p,q.map(v=>-v.F),q.map(v=>38+7*(10+v.x)),301);
+ }
 });
 test('第16講④ つり合い・おもり追加・自然長と独立した固定縮尺',()=>{
  const l=lesson.variants[2],p=defaults(l),q=hangingEquilibrium(p);

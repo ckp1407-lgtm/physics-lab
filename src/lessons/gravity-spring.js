@@ -27,8 +27,7 @@ export function hangingEquilibrium(p){
  return {mass,W,before,x,L:p.L0+x,delta:100*p.extra*p.g/p.k,net:0};
 }
 
-// Every force vector uses the same fixed scale within its simulation.
-// Small forces are not given a minimum visible length; zero forces have no arrow.
+// Forces drawn together use one common scale; zero forces have no arrow.
 function arrow(d,x,y,dx,dy,color){
  if(Math.hypot(dx,dy)<1e-10)return;
  d.arrow(x,y,x+dx,y+dy,color,3.5);
@@ -58,6 +57,20 @@ function block(d,x,y,w,h,color=C.blue){
  d.rect(x,y,w,h,'#e5eff5',color,1.8);
 }
 
+// Give the horizontal spring diagrams a wider block while keeping the same
+// fixed cm scale for both springs and all allowable lengths (up to 60 cm).
+const horizontalSpring={left:38,px:7,width:120,height:48};
+// Choose a common force scale in sqrt(2) steps, rather than pinning the
+// largest vector to one length. Leave a margin inside the block so the
+// arrow never covers the spring coils or the block outline.
+export function horizontalForceScale(forces){
+ const max=Math.max(0,...forces.map(Math.abs)),available=horizontalSpring.width/2-6;
+ const sf=max===0?16:2**(Math.floor(2*Math.log2(available/Math.max(max,.05)))/2);
+ const target=100/sf,power=10**Math.floor(Math.log10(target));
+ const reference=power*[5,2,1].find(n=>power*n<=target);
+ return {sf,reference};
+}
+
 const gravitySim=sim(16,'重力とばねの力','質量と重力、ばねの変形と弾性力、つり合いを4つのシミュレーションで確かめよう。',['W = mg','F = kx'],
  [o('mode','比較方法',[['planets','地球・月・火星'],['custom','任意の重力加速度']]),{...mass('m','質量 m',.1,15,6),step:.05},hideUnless(gravity(),'custom')],
  (d,p)=>{
@@ -81,42 +94,43 @@ gravitySim.comparison={caption:'重力の比較',firstColumn:'場所',columns:['
 const deformation=sim(16,'ばねの伸び・縮みと弾性力','自然長・現在の長さ・ばね定数を変え、弾性力の大きさと向きを調べよう。',['x = L − L₀','Fₓ = −kx'],
  [natural(),s('L','現在の長さ L',1,60,1,14,'cm'),kControl('k','ばね定数 k',50)],
  (d,p)=>{
-  const q=hookeState(p),left=38,px=7.65,nat=left+px*p.L0,end=left+px*p.L,sf=2;
+  const q=hookeState(p),{left,px,width,height}=horizontalSpring,nat=left+px*p.L0,end=left+px*p.L,{sf,reference}=horizontalForceScale([q.F]);
   d.text(left,28,'自然長 '+fmt(p.L0,3)+' cm',C.ink,23);
-  wall(d,left,90);coil(d,left,90,nat,90);block(d,nat,70,42,40,C.slate);
+  wall(d,left,90);coil(d,left,90,nat,90);block(d,nat,90-height/2,width,height,C.slate);
   d.line(nat,118,nat,136,C.muted,1.5,[5,5]);d.line(nat,179,nat,194,C.muted,1.5,[5,5]);
   d.text(left,155,'現在の長さ '+fmt(p.L,3)+' cm',C.ink,23);
-  wall(d,left,220);coil(d,left,220,end,220);block(d,end,200,42,40);
-  arrow(d,end+21,220,sf*q.F,0,C.orange);
+  wall(d,left,220);coil(d,left,220,end,220);block(d,end,220-height/2,width,height);
+  arrow(d,end+width/2,220,sf*q.F,0,C.orange);
   if(q.x!==0){
    d.line(end,244,end,270,C.muted,1,[4,4]);d.line(nat,244,nat,270,C.muted,1,[4,4]);
    d.line(Math.min(nat,end),267,Math.max(nat,end),267,C.muted,2);
    for(const x of [nat,end])d.line(x,261,x,273,C.muted,2);
   }
   d.text(left,316,q.x===0?'自然長':(q.x>0?'伸び ':'縮み ')+fmt(Math.abs(q.x),3)+' cm',C.ink,23);
-  forceScale(d,359,sf,50);
+  d.text(574,316,'弾性力 '+fmt(q.magnitude,3)+' N',C.orange,23,'right');
+  forceScale(d,359,sf,reference);
  },
  p=>{const q=hookeState(p);return [
   m('自然長からの変化 x（右向き正）',(q.x>0?'+':'')+fmt(q.x,3),'cm'),
   m('伸び・縮みの大きさ',Math.abs(q.x)/100,'m',5),
   m('弾性力の大きさ',q.magnitude,'N',3),m('弾性力の向き',q.direction)
  ]},
- ['自然長からの変位 x は右向きを正とし、力を計算するときは cm を m に直す。','伸びたばねの弾性力は左向き、縮んだばねの弾性力は右向き。自然長では0 N。','ばね定数 k が大きいほど同じ変形に対する弾性力が大きい。図はフックの法則が成り立つ理想ばね。'],[L('右端の物体に働く弾性力',C.orange)]);
+ ['自然長からの変位 x は右向きを正とし、力を計算するときは cm を m に直す。','伸びたばねの弾性力は左向き、縮んだばねの弾性力は右向き。自然長では0 N。','ばね定数 k が大きいほど同じ変形に対する弾性力が大きい。図はフックの法則が成り立つ理想ばね。','ばねの長さの縮尺は固定。力の矢印は見やすさのため縮尺を段階的に調整するので、図中の基準目盛りと比較しよう。'],[L('右端の物体に働く弾性力',C.orange)]);
 deformation.simulationLabel='② 伸び・縮みと弾性力';deformation.canvasHeight=380;
 
 const comparison=sim(16,'ばね定数の比較','同じ長さだけ伸ばした場合と、同じ力で引いた場合を比較しよう。',['F = kx','x = F/k'],
  [o('mode','比較方法',[['stretch','同じ長さだけ伸ばす'],['force','同じ力で引っ張る']]),kControl('kA','ばねAのばね定数',80,40),kControl('kB','ばねBのばね定数',120,40),hideUnless(s('x','共通の伸び x',0,20,.5,5,'cm'),'stretch'),hideUnless(s('F','共通の引く力 F',0,20,.5,12,'N'),'force')],
  (d,p)=>{
-  const q=springComparison(p),colors=[C.blue,C.green],left=38,px=7.65,sf=2;
+  const q=springComparison(p),colors=[C.blue,C.green],{left,px,width,height}=horizontalSpring,{sf,reference}=horizontalForceScale(q.map(v=>v.F));
   for(let i=0;i<2;i++){
    const v=q[i],y=78+i*138,end=left+px*(10+v.x),nat=left+px*10,color=colors[i];
    d.text(left,y-46,'ばね'+(i?'B':'A')+'（'+fmt(v.k,3)+' N/m）',color,23);
    wall(d,left,y);d.line(nat,y-20,nat,y+22,C.muted,1.5,[4,4]);
-   coil(d,left,y,end,y,color);block(d,end,y-20,42,40,color);
-   arrow(d,end+21,y,-sf*v.F,0,C.orange);
+   coil(d,left,y,end,y,color);block(d,end,y-height/2,width,height,color);
+   arrow(d,end+width/2,y,-sf*v.F,0,C.orange);
    d.text(left,y+40,'伸び '+fmt(v.x,3)+' cm　弾性力 '+fmt(v.F,3)+' N',C.ink,22);
   }
-  forceScale(d,301,sf,20);
+  forceScale(d,301,sf,reference);
   const xmax=Math.max(20,Math.ceil(Math.max(...q.map(v=>v.x))/10)*10),ymax=Math.max(10,Math.ceil(Math.max(...q.map(v=>v.k))*xmax/100/10)*10);
   const a=82,b=560,top=370,bottom=586,X=x=>a+(b-a)*x/xmax,Y=f=>bottom-(bottom-top)*f/ymax;
   d.text(a,345,'弾性力 [N]',C.ink,22);
@@ -137,7 +151,7 @@ const comparison=sim(16,'ばね定数の比較','同じ長さだけ伸ばした�
   d.text(b,637,'伸び [cm]',C.ink,22,'right');
  },
  p=>[m('硬いばね',p.kA===p.kB?'同じ':p.kA>p.kB?'ばねA':'ばねB'),m('比較条件',p.mode==='stretch'?fmt(p.x,3)+' cm':fmt(p.F,3)+' N')],
- ['同じ伸びならばね定数の大きいばねの方が弾性力が大きい。','同じ力ならばね定数の大きいばねの方が伸びにくい。両方とも自然長10 cmとして比較する。','点は現在の条件を表し、直線の傾きはばね定数に対応する。横軸は cm なので、傾きの数値は k/100 N/cm。弾性力の矢印の縮尺は固定。'],[L('ばねA（実線・丸）',C.blue),L('ばねB（破線・四角）',C.green),L('物体に働く弾性力',C.orange)]);
+ ['同じ伸びならばね定数の大きいばねの方が弾性力が大きい。','同じ力ならばね定数の大きいばねの方が伸びにくい。両方とも自然長10 cmとして比較する。','点は現在の条件を表し、直線の傾きはばね定数に対応する。横軸は cm なので、傾きの数値は k/100 N/cm。','ばねの長さの縮尺は固定。2本の矢印の長さは共通縮尺で力の大きさに比例する。力の縮尺を段階的に調整するので、図中の基準目盛りと比較しよう。'],[L('ばねA（実線・丸）',C.blue),L('ばねB（破線・四角）',C.green),L('物体に働く弾性力',C.orange)]);
 comparison.simulationLabel='③ ばね定数の比較';comparison.canvasHeight=658;
 comparison.comparison={caption:'ばねA・Bの比較',firstColumn:'物理量',columns:['ばねA','ばねB'],rows:p=>{
  const [a,b]=springComparison(p);return [['ばね定数 [N/m]',fmt(a.k,3),fmt(b.k,3)],['伸び [cm]',fmt(a.x,3),fmt(b.x,3)],['弾性力 [N]',fmt(a.F,3),fmt(b.F,3)]];
