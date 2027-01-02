@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import lesson,{horizontalPair,deskForces,compareDeskForces,deskShown,deskDiagram,gravityPair,stackForces,stackShown,stackNet,multiForces,multiState} from '../src/lessons/action-reaction.js';
+import lesson,{horizontalPair,deskForces,compareDeskForces,deskShown,deskDiagram,gravityPair,stackForces,stackShown,stackNet,stackDiagram,multiForces,multiState} from '../src/lessons/action-reaction.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, `${a} != ${b}`);
 const defaults=l=>Object.fromEntries(l.controls.map(c=>[c.id,c.value]));
@@ -65,20 +65,46 @@ test('第15講③：地球と物体の引力、同一作用線と縮尺',()=>{
  const l=lesson.variants[1];
  for(const W of [1,5,30]){assert.deepEqual(gravityPair(W).map(f=>f.v),[-W,W]);const q=arrows(l,{W});opposite(...q);near(length(q[0]),3.7*W)}
 });
-test('第15講④：接触力の依存関係、着目対象、矢印の固定縮尺',()=>{
+test('第15講④：接触力の依存関係、着目対象、矢印の共通縮尺',()=>{
  const l=lesson.variants[2],p={...defaults(l),WA:12,WB:4,view:'all'};
  assert.deepEqual(stackForces(p).map(f=>f.v),[4,-4,16,-16,-12,-4]);
- const a=arrows(l,p),b=arrows(l,{...p,WA:20}),c=arrows(l,{...p,WB:10});
- opposite(a[0],a[1]);opposite(a[2],a[3]);
- for(const i of [0,1,5])assert.deepEqual(a[i],b[i]);
- near(length(b[2]),24*1.7);near(length(b[3]),24*1.7);near(length(b[4]),20*1.7);
- near(length(c[0]),10*1.7);near(length(c[2]),22*1.7);assert.deepEqual(c[4],a[4]);
+ for(const q of [p,{...p,WA:20},{...p,WB:10}]){
+  const a=arrows(l,q),scale=length(a.pop())/10;
+  opposite(a[0],a[1]);opposite(a[2],a[3]);
+  const f=stackForces(q);for(let i=0;i<f.length;i++)near(length(a[i])/scale,Math.abs(f[i].v));
+ }
+ assert.deepEqual(stackForces({...p,WA:20}).map(f=>f.v),[4,-4,24,-24,-20,-4]);
+ assert.deepEqual(stackForces({...p,WB:10}).map(f=>f.v),[10,-10,22,-22,-12,-10]);
  for(const [focus,ids] of [['all',[3,5,6]],['A',[2,3,5]],['B',[1,6]],['floor',[4]]]){
   const q={...p,focus,view:'focus'};
   assert.deepEqual(stackShown(q).map(f=>f.id),ids);
   if(focus==='floor')assert.deepEqual(stackNet(q),{net:null,force:16});
   else assert.equal(stackNet(q).net,0);
  }
+});
+test('第15講④：コンパクトな図、全条件で矢印の作用点と比率を維持し重なりを防止',()=>{
+ const l=lesson.variants[2],p=defaults(l);
+ const modes=[...['all','contact','above','below'].map(view=>({view,focus:'all'})),...['all','A','B','floor'].map(focus=>({view:'focus',focus}))];
+ for(let WA=1;WA<=30;WA++)for(let WB=1;WB<=30;WB++)for(const mode of modes){
+  const q={...p,WA,WB,...mode},g=stackDiagram(q),f=stackShown(q),a=arrows(l,q),reference=a.pop();
+  assert.equal(a.length,f.length);near(length(reference),10*g.k);
+  for(let i=0;i<a.length;i++){
+   near(a[i].x,300);near(a[i].u,300);near(a[i].y,g.origins[f[i].layer]);near(a[i].v-a[i].y,-f[i].v*g.k);
+   assert.ok(Math.min(a[i].y,a[i].v)>=g.top);
+   assert.ok(Math.max(a[i].y,a[i].v)<=g.floor+85+1e-8);
+   for(let j=0;j<a.length;j++)if(a[i].y<a[j].y)assert.ok(Math.max(a[i].y,a[i].v)+9.99<=Math.min(a[j].y,a[j].v));
+  }
+  for(const [i,j] of [[1,2],[3,4]]){
+   const u=f.findIndex(t=>t.id===i),v=f.findIndex(t=>t.id===j);if(u>=0&&v>=0)opposite(a[u],a[v]);
+  }
+ }
+ const focused={...p,WA:12,WB:4,focus:'B',view:'focus'},g=stackDiagram(focused);
+ assert.ok(g.k>4.5*1.7);assert.ok(l.canvasHeight<550);
+ const rects=[],d={rect:(x,y,w,h)=>rects.push({x,y,w,h})};
+ for(const key of ['text','line','circle','arrow','path'])d[key]=()=>{};
+ l.draw(d,focused);
+ assert.ok(rects[0].w>rects[0].h&&rects[1].w>rects[1].h);
+ near(rects[0].y+rects[0].h,rects[1].y);near(rects[1].y+rects[1].h,rects[2].y);
 });
 test('第15講⑤：糸と3物体の作用・反作用、合力の符号、縮尺',()=>{
  const l=lesson.variants[3],p=defaults(l);

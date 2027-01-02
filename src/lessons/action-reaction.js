@@ -142,31 +142,50 @@ export function stackNet(p){
  const net=p.focus==='all'?q.filter(f=>['A','B'].includes(f.to)&&!['A','B'].includes(f.from)).reduce((v,f)=>v+f.v,0):q.filter(f=>f.to===p.focus).reduce((v,f)=>v+f.v,0);
  return {net:zero(net),force:null};
 }
+// Match the compact proportions used in lesson 14. The displayed arrows
+// share a single scale, reduced only to keep their endpoints separate and
+// inside the available diagram space. Their line of action never moves.
+export function stackDiagram(p){
+ const top=35,inter=185,floor=385,centerA=(inter+floor)/2,centerB=(top+inter)/2,gap=10;
+ const origins={above:inter,below:floor,gravityA:centerA,gravityB:centerB};
+ const limits={1:inter-top-gap,2:floor-inter-gap,3:floor-inter-gap,4:85,5:floor-centerA-gap,6:inter-centerB-gap};
+ const forces=stackShown(p).filter(f=>Math.abs(f.v)>EPS);
+ let k=9;
+ for(const f of forces)k=Math.min(k,limits[f.id]/Math.abs(f.v));
+ for(const a of forces)for(const b of forces){
+  const distance=origins[b.layer]-origins[a.layer];
+  if(distance<=0)continue;
+  const approach=Math.max(0,-a.v)+Math.max(0,b.v);
+  if(approach>0)k=Math.min(k,(distance-gap)/approach);
+ }
+ return {top,inter,floor,centerA,centerB,origins,k};
+}
 const stack=sim(15,'積み重ねた物体の作用・反作用','物体の重力を変え、接触力の組と各物体のつり合いを確認しよう。',['N(A→B) = Wᵦ','N(床→A) = Wₐ + Wᵦ'],
  [o('focus','着目する対象',[['all','全体（AとB）'],['A','物体A'],['B','物体B'],['floor','床']]),
  o('view','表示する力',[['contact','接触力のみ'],['all','接触力と重力'],['above','作用・反作用（AとB）'],['below','作用・反作用（Aと床）'],['focus','着目した対象が受ける力']]),
  forceControl('WA','物体Aの重力',12,1),forceControl('WB','物体Bの重力',4,1)],
  (d,p)=>{
-  const x=300,top=25,inter=265,floor=595,k=1.7,centerA=(inter+floor)/2,centerB=(top+inter)/2;
-  block(d,195,top,210,inter-top,'物体B',p.focus==='all'||p.focus==='B');
-  block(d,151,inter,298,floor-inter,'物体A',p.focus==='all'||p.focus==='A');
+  const x=300,{top,inter,floor,origins,k}=stackDiagram(p);
+  block(d,180,top,240,inter-top,'',p.focus==='all'||p.focus==='B');
+  block(d,145,inter,310,floor-inter,'',p.focus==='all'||p.focus==='A');
+  d.text(196,top+24,'物体B',C.ink,22);d.text(161,inter+24,'物体A',C.ink,22);
   d.rect(65,floor,470,16,'#e8e3dc',p.focus==='floor'?C.blue:C.slate,p.focus==='floor'?3:1.5);
   d.text(85,floor+39,'床',C.ink,22);
-  const yFor={above:inter,below:floor,gravityA:centerA,gravityB:centerB};
   for(const f of stackShown(p)){
-   const yy=yFor[f.layer],dy=-k*f.v,lx=x+(f.layer.startsWith('gravity')?-48:48);
-   arrow(d,x,yy,0,dy,f.color,sub(f.id),lx,yy+Math.sign(dy)*Math.max(26,Math.abs(dy)/2));
+   const yy=origins[f.layer],dy=-k*f.v,left=f.layer.startsWith('gravity'),side=left?-1:1,ly=yy+Math.sign(dy)*Math.max(15,Math.abs(dy)/2);
+   arrow(d,x,yy,0,dy,f.color);
+   if(Math.abs(dy)>EPS)d.text(x+side*36,ly,sub(f.id)+'  '+fmt(Math.abs(f.v))+' N',f.color,21,left?'right':'left');
   }
-  if(p.focus==='floor')d.text(300,714,'床自身の重力・支持力は省略',C.muted,19,'center');
-  else d.text(300,714,'物体A・Bは静止',C.muted,19,'center');
+  d.text(300,491,p.focus==='floor'?'床自身の重力・支持力は省略':'物体A・Bは静止',C.muted,19,'center');
+  d.arrow(39,518,39+10*k,518,C.muted,2.5);d.text(49+10*k,518,'10 N（共通縮尺）',C.muted,19);
  },
  p=>{
   const q=stackNet(p);
   const outcome=q.net===null?m('床がAから受ける力（下向き）',q.force,'N'):m(p.focus==='all'?'AとBを合わせた合力':p.focus+'の合力',q.net,'N');
   return [...stackForces(p).map(f=>forceMetric(f)),outcome];
  },
- ['上の接触面の2力はBの重力と等しい。下の接触面の2力はAとBの重力の和に等しい。','着目対象を選ぶと、その対象が受ける力を表示する。作用・反作用の組を選ぶと互いに働く2つの矢印を同じ作用線上に表示する。','AとBを全体として見ると2物体間の作用・反作用は内力なので、外力によるつり合いを考える。床の重力や支持力は省略しているため、床全体の合力は判定しない。','すべての力は同じ固定縮尺。Aの重力だけを変えてもAとBの接触力は変化しない。'],[L('AとBの接触力',C.blue),L('Aと床の接触力',C.orange),L('重力',C.green)]);
-stack.simulationLabel='④ 積み重ねた物体';stack.canvasHeight=738;
+ ['上の接触面の2力はBの重力と等しい。下の接触面の2力はAとBの重力の和に等しい。','着目対象を選ぶと、その対象が受ける力を表示する。作用・反作用の組を選ぶと互いに働く2つの矢印を同じ作用線上に表示する。','AとBを全体として見ると2物体間の作用・反作用は内力なので、外力によるつり合いを考える。床の重力や支持力は省略しているため、床全体の合力は判定しない。','表示する力の矢印は共通縮尺で力の大きさに比例する。重なりを避けるため縮尺を調整し、10 Nの目安を表示する。Aの重力だけを変えてもAとBの接触力の値は変化しない。'],[L('AとBの接触力',C.blue),L('Aと床の接触力',C.orange),L('重力',C.green)]);
+stack.simulationLabel='④ 積み重ねた物体';stack.canvasHeight=538;
 stack.metricSections=[['接触力',4],['重力',2],['着目した対象の力',1]];
 stack.onParameterChange=(p,key)=>{if(key==='focus')p.view='focus'};
 
