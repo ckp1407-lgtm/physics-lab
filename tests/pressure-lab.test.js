@@ -40,10 +40,10 @@ test('第18講⑤：浮体のつり合い、限界、沈む場合、追加可能
  const p=defaults(loadedFloat),q=loadedFloatState(p);
  near(q.m,.8);near(q.total,1.2);near(q.h,.12);near(q.exposed,.08);near(q.F,11.76);near(q.net,0);near(q.maxLoad,1.2);
  assert.equal(q.state,'float');near(loadMax(p),2);
- const action=loadedFloat.actionButtons[0];action.run(p);
- near(p.load,1.2);const limit=loadedFloatState(p);assert.equal(limit.state,'limit');near(limit.exposed,0);near(limit.net,0);
+ assert.equal(loadedFloat.actionButtons,undefined);
+ const limit=loadedFloatState({...p,load:1.2});assert.equal(limit.state,'limit');near(limit.exposed,0);near(limit.net,0);
  const sink=loadedFloatState({...p,load:1.3});assert.equal(sink.state,'sink');near(sink.h,p.H);near(sink.net,-.98);
- assert.equal(action.disabledWhen({...p,rhoObject:1500}),true);
+ assert.ok(loadedFloatState({...p,rhoObject:1500}).margin<0);
  assert.equal(loadedFloatState({...p,rhoObject:1000,load:0}).state,'limit');
  assert.equal(loadedFloatState({...p,rhoObject:1500,load:0}).state,'sink');
  const bigger={...p,H:1.5,S:.2,rho:1300,rhoObject:100};assert.ok(loadMax(bigger)>=loadedFloatState(bigger).maxLoad);

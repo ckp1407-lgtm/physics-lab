@@ -251,9 +251,10 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  exact18('S',.08);assert.equal(metrics()['液体による圧力'],'19,600');
  exact18('h',0);assert.equal(metrics()['液体による圧力'],'0');assert.equal(metrics()['大気圧を含む圧力'],'100,000');
  tabs[4].emit('click');assert.equal(metrics()['水面上の高さ'],'0.08');assert.equal(metrics()['水中の高さ'],'0.12');
- find('action-load-limit').emit('click');assert.equal(metrics()['状態'],'完全水没の限界');assert.equal(metrics()['水面上の高さ'],'0');
+ assert.equal(find('action-load-limit'),null);assert.equal(metrics()['載せられる合計おもりの最大質量'],'1.2');
+ exact18('load',1.2);assert.equal(metrics()['状態'],'完全水没の限界');assert.equal(metrics()['水面上の高さ'],'0');assert.equal(metrics()['今から追加できるおもり'],'0');
  exact18('load',1.3);assert.equal(metrics()['状態'],'沈む');
- change('rhoObject',1500);assert.equal(find('action-load-limit').disabled,true);
+ change('rhoObject',1500);assert.equal(metrics()['載せられる合計おもりの最大質量'],'物体単独で沈む');assert.equal(find('action-load-limit'),null);
  tabs[0].emit('click');assert.equal(find('control-mode').value,'orientation');assert.equal(find('control-face').value,'bc');
  tabs[1].emit('click');assert.equal(metrics()['液体による圧力'],'0');
  tabs[4].emit('click');assert.equal(metrics()['状態'],'沈む');

@@ -3,7 +3,7 @@ import gravitySpringLesson from './gravity-spring.js?v=0.21.7';
 import actionReactionLesson from './action-reaction.js?v=0.21.5';
 import forceRepresentationLesson from './force-representation.js?v=0.21.4';
 import forceBalanceLesson from './force-balance.js?v=0.21.3';
-import {pressureDensity,waterColumn,loadedFloat} from './pressure-lab.js?v=0.21.9';
+import {pressureDensity,waterColumn,loadedFloat} from './pressure-lab.js?v=0.21.10';
 import floatingSimulation from './floating.js?v=0.4.0';
 import {G,rad,clamp,buoyancy,fmt} from '../physics.js';
 import {horizontalAt,coupledAt,inclineAt,motionBounds,MOTION_DURATION} from '../surface-motion.js?v=0.8.0';

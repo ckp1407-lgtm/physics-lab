@@ -139,5 +139,4 @@ const loadedFloat=sim(null,'おもりを載せた物体の浮力','物体とお�
 );
 loadedFloat.simulationLabel='⑤ おもりを載せた浮体';
 loadedFloat.canvasHeight=510;
-loadedFloat.actionButtons=[{id:'load-limit',label:()=> '完全に沈む直前',disabledWhen:p=>loadedFloatState(p).margin<-EPS,run:p=>{p.load=Number(loadedFloatState(p).maxLoad.toPrecision(12))}}];
 export {pressureDensity,waterColumn,loadedFloat};
