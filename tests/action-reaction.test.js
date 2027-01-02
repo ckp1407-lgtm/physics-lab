@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import lesson,{horizontalPair,deskForces,compareDeskForces,deskShown,gravityPair,stackForces,stackShown,stackNet,multiForces,multiState} from '../src/lessons/action-reaction.js';
+import lesson,{horizontalPair,deskForces,compareDeskForces,deskShown,deskDiagram,gravityPair,stackForces,stackShown,stackNet,multiForces,multiState} from '../src/lessons/action-reaction.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, `${a} != ${b}`);
 const defaults=l=>Object.fromEntries(l.controls.map(c=>[c.id,c.value]));
@@ -40,10 +40,26 @@ test('第15講②：4つの力の組み合わせ6通りと選択表示',()=>{
  assert.equal(compareDeskForces(2,2).kind,'異なる2つの力を選択');
  for(const [view,ids] of [['all',[1,2,3,4]],['contact',[1,3]],['gravity',[2,4]],['balance',[1,2]]]){
   assert.deepEqual(deskShown({...p,view}),ids);
-  const q=arrows(l,{view,W:17.5});assert.equal(q.length,ids.length);for(const a of q)near(length(a),2.7*17.5);
+  const q=arrows(l,{view,W:17.5}),reference=q.pop();assert.equal(q.length,ids.length);
+  const k=length(reference)/10;near(k,deskDiagram(17.5).k);for(const a of q)near(length(a),k*17.5);
   if(ids.length===2)opposite(...q);
  }
  assert.deepEqual(deskForces(9).map(f=>f.v),[9,-9,-9,9]);
+ // Sweep all allowed integer settings, ensuring exact application points and
+ // equal lengths, including the same scale in the selected-pair views.
+ for(let W=1;W<=30;W++){
+  const {k,mid,floor,earth,top}=deskDiagram(W),q=arrows(l,{W,view:'all'}),reference=q.pop();
+  near(length(reference),10*k);
+  for(const [i,y,sign] of [[0,floor,-1],[1,mid,1],[2,floor,1],[3,earth,-1]]){
+   near(q[i].x,300);near(q[i].u,300);near(q[i].y,y);near(q[i].v-y,sign*k*W);
+  }
+  opposite(q[0],q[2]);opposite(q[1],q[3]);
+  assert.ok(q[1].v+9.9<=q[0].v);
+  assert.ok(q[2].v+9.9<=q[3].v);
+  for(const view of ['balance','contact','gravity','selected'])near(length(arrows(l,{W,view}).at(-1)),10*k);
+  assert.ok(floor-top<310);
+ }
+ assert.ok(l.canvasHeight<500);assert.ok(deskDiagram(10).k>1.8*2.7);
 });
 test('第15講③：地球と物体の引力、同一作用線と縮尺',()=>{
  const l=lesson.variants[1];

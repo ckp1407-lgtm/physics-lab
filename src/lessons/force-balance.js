@@ -76,32 +76,42 @@ export function stackForces(p){
  const {a:A,b:B,focus}=p;
  return {A,B,normalAB:B,normalTable:A+B,net:0,weight:focus==='A'?A:focus==='B'?B:A+B};
 }
+// Compact geometry and one common scale for every displayed vector.
+// The scale is capped at a generous magnification, then reduced only
+// as required to keep the arrows on their true common line without overlap.
+export function stackDiagram(p){
+ const z=stackForces(p),top=55,contact=205,bottom=405;
+ const centerA=(contact+bottom)/2,centerB=(top+contact)/2,gap=10;
+ const focus=z.B===0?'A':p.focus;
+ const k=focus==='B'
+  ?Math.min(9,(contact-centerB-gap)/(2*z.B))
+  :Math.min(9,(bottom-centerA-gap)/(2*z.A+z.B),
+    z.B>0?(contact-centerB-gap)/z.B:Infinity);
+ return {top,contact,bottom,centerA,centerB,k,focus};
+}
 const stacked=sim(14,'積み重ねた物体に働く力','物体A・Bの重さと、注目する物体を切り替えよう。',['N(A→B) = W_B','N(床→A) = W_A + W_B'],
  [s('a','下の物体 A の重力',1,30,1,12,'N'),s('b','上の物体 B の重力（0 Nで取り除く）',0,30,1,4,'N'),o('focus','注目する物体',[['A','下の物体 A'],['B','上の物体 B'],['both','AとBを一体として見る']])],
  (d,p)=>{
-  // One drawing scale for all weights, contacts and system selections.
-  // At A=B=30 N even the longest opposing vectors do not overlap.
-  const z=stackForces(p),x=300,top=52,contact=372,bottom=842,k=2.5;
-  const centerA=(contact+bottom)/2,centerB=(top+contact)/2;
-  d.text(x,24,'静止：'+(p.focus==='both'?'AとB全体':'物体 '+p.focus)+' の合力 0 N',C.green,24,'center');
-  d.box(169,contact,262,bottom-contact,'',p.focus==='B'?'#f0f3f5':'#d9eaf4');
-  if(z.B>0)d.box(204,top,192,contact-top,'',p.focus==='A'?'#f0f3f5':'#f8e6d3');
-  d.text(192,contact+26,'A',C.ink,23,'center');if(z.B>0)d.text(225,top+26,'B',C.ink,23,'center');
-  d.ground(40,bottom,520);d.line(x,top-8,x,bottom,C.muted,1,[5,5]);
+  const z=stackForces(p),x=300,{top,contact,bottom,centerA,centerB,k,focus}=stackDiagram(p);
+  d.text(x,24,'静止：'+(focus==='both'?'AとB全体':'物体 '+focus)+' の合力 0 N',C.green,24,'center');
+  d.box(145,contact,310,bottom-contact,'',focus==='B'?'#f0f3f5':'#d9eaf4');
+  if(z.B>0)d.box(180,top,240,contact-top,'',focus==='A'?'#f0f3f5':'#f8e6d3');
+  d.text(168,contact+26,'A',C.ink,23,'center');if(z.B>0)d.text(201,top+24,'B',C.ink,23,'center');
+  d.ground(40,bottom,520);d.line(x,(z.B>0?top:contact)-8,x,bottom,C.muted,1,[5,5]);
   function force(y,value,direction,c,label,side){
-   const dy=direction*value*k,yy=y+dy/2,xx=x+side*19;
-   d.arrow(x,y,x,y+dy,c,3.5);d.circle(x,y,2.5,c);
+   const dy=direction*value*k,yy=y+dy/2,xx=x+side*32;
+   d.arrow(x,y,x,y+dy,c,4);d.circle(x,y,2.5,c);
    d.line(x+side*5,yy,xx,yy,c,1.2,[3,4]);
-   d.text(xx+side*7,yy,label+' '+fmt(value)+' N',c,22,side>0?'left':'right');
+   d.text(xx+side*8,yy,label+' '+fmt(value)+' N',c,21,side>0?'left':'right');
   }
-  if(z.B>0&&(p.focus==='B'||p.focus==='both'))force(centerB,z.B,1,C.orange,'重力 B',-1);
-  if(p.focus==='A'||p.focus==='both')force(centerA,z.A,1,C.orange,'重力 A',-1);
-  if(p.focus==='B')force(contact,z.normalAB,-1,C.green,'A → B',1);
-  if(z.B>0&&p.focus==='A')force(contact,z.normalAB,1,C.purple,'B → A',1);
-  if(p.focus!=='B')force(bottom,z.normalTable,-1,C.green,'床 → A',1);
-  d.arrow(39,875,39+10*k,875,C.muted,2.5);
-  d.text(75,875,'10 N（共通縮尺）',C.muted,21);
-  d.text(x,905,p.focus==='both'?'A・B間の力は内力なので表示しない':'選択した物体に働く力のみ表示',C.muted,21,'center');
+  if(z.B>0&&(focus==='B'||focus==='both'))force(centerB,z.B,1,C.orange,'重力 B',-1);
+  if(focus==='A'||focus==='both')force(centerA,z.A,1,C.orange,'重力 A',-1);
+  if(focus==='B')force(contact,z.normalAB,-1,C.green,'A → B',1);
+  if(z.B>0&&focus==='A')force(contact,z.normalAB,1,C.purple,'B → A',1);
+  if(focus!=='B')force(bottom,z.normalTable,-1,C.green,'床 → A',1);
+  d.arrow(39,437,39+10*k,437,C.muted,2.5);
+  d.text(49+10*k,437,'10 N（共通縮尺）',C.muted,19);
+  d.text(x,467,focus==='both'?'A・B間の力は内力なので表示しない':'選択した物体に働く力のみ表示',C.muted,21,'center');
  },
  p=>{const z=stackForces(p),r=[m('注目する物体の重力',z.weight,'N')];
   if(p.focus==='both')r.push(m('Aの重力',z.A,'N'),m('Bの重力',z.B,'N'));
@@ -110,9 +120,9 @@ const stacked=sim(14,'積み重ねた物体に働く力','物体A・Bの重さ�
   if(p.focus!=='B')r.push(m('床からの垂直抗力',z.normalTable,'N'));
   return [...r,m('合力',z.net,'N')];
  },
- ['上のBだけを考えると、Bの重力とAから受ける垂直抗力がつり合う。','下のAだけを考えると、Aの重力とBから押される力の合計が、床から受ける垂直抗力とつり合う。','AとBをひとまとめにすると、A・B間の接触力は内力になる。全体の重力と床からの垂直抗力を比較しよう。床と物体は静止している。','全ての矢印の縮尺は固定。大きさが変わらない力は矢印の長さも変わらない。図中の10 Nの矢印と比較しよう。'],[L('重力',C.orange),L('上向きの垂直抗力',C.green),L('BがAを押す力',C.purple)]);
+ ['上のBだけを考えると、Bの重力とAから受ける垂直抗力がつり合う。','下のAだけを考えると、Aの重力とBから押される力の合計が、床から受ける垂直抗力とつり合う。','AとBをひとまとめにすると、A・B間の接触力は内力になる。全体の重力と床からの垂直抗力を比較しよう。床と物体は静止している。','表示される力の矢印は同じ縮尺で、長さは力の大きさに比例する。重なりを避けるため縮尺は条件や着目対象に応じて調整する。図中の10 Nの矢印と比較しよう。'],[L('重力',C.orange),L('上向きの垂直抗力',C.green),L('BがAを押す力',C.purple)]);
 stacked.simulationLabel='③ 積み重ねた物体';
-stacked.canvasHeight=925;
+stacked.canvasHeight=487;
 stacked.normalize=p=>{if(p.b===0)p.focus='A'};
 
 export function fourForceBalance(p){

@@ -65,28 +65,36 @@ export function deskShown(p){
  return p.view==='all'?[1,2,3,4]:p.view==='contact'?[1,3]:p.view==='gravity'?[2,4]:p.view==='balance'?[1,2]:[...new Set([Number(p.a),Number(p.b)])];
 }
 const pairOptions=[1,2,3,4].map(id=>[String(id),sub(id)]);
+// All four vectors share the scale regardless of which pair is selected.
+// Adapt only when opposing arrows would meet, preserving the common line.
+export function deskDiagram(W){
+ const top=31,floor=251,mid=(top+floor)/2,earth=385,gap=10;
+ const k=Math.min(5,(floor-mid-gap)/(2*Math.max(W,1e-9)),(earth-floor-gap)/(2*Math.max(W,1e-9)));
+ return {top,floor,mid,earth,k};
+}
 const comparison=sim(15,'作用・反作用と力のつり合いの違い','表示する力と、比較したい2つの力を選ぼう。',['作用・反作用：異なる物体','つり合い：同じ物体'],
  [o('view','表示する力',[['all','すべての力（F₁〜F₄）'],['contact','作用・反作用（物体と机）'],['gravity','作用・反作用（物体と地球）'],['balance','力のつり合い（物体A）'],['selected','選択した2つの力']]),
  forceControl('W','物体Aの重力',10,1),o('a','比較する力 1',pairOptions,'1'),o('b','比較する力 2',pairOptions,'3')],
  (d,p)=>{
-  const k=2.7,x=300,top=35,floor=380,mid=(top+floor)/2,earth=590;
-  block(d,195,top,210,floor-top,'物体A',true);
-  d.rect(110,floor,380,20,'#e8e3dc',C.slate,1.5);
-  d.line(133,floor+20,133,505,C.slate,5);d.line(467,floor+20,467,505,C.slate,5);
-  d.text(153,468,'机',C.ink,22,'left');
-  d.circle(x,earth,47,'#d9eaf4',C.slate);d.text(x+63,earth,'地球',C.ink,22);
+  const x=300,{top,floor,mid,earth,k}=deskDiagram(p.W);
+  block(d,145,top,310,floor-top,'物体A',true);
+  d.rect(100,floor,400,16,'#e8e3dc',C.slate,1.5);
+  d.line(123,floor+16,123,329,C.slate,5);d.line(477,floor+16,477,329,C.slate,5);
+  d.text(145,310,'机',C.ink,22,'left');
+  d.circle(x,earth,41,'#d9eaf4',C.slate);d.text(x+59,earth,'地球',C.ink,22);
   d.text(28,17,'静止・模式図',C.muted,19);
   const origins={1:floor,2:mid,3:floor,4:earth},left=[2,4];
   for(const f of deskForces(p.W).filter(f=>deskShown(p).includes(f.id))){
-   const y=origins[f.id],dy=-k*f.v,lx=x+(left.includes(f.id)?-44:44);
-   arrow(d,x,y,0,dy,f.color,sub(f.id),lx,y+Math.sign(dy)*Math.max(25,Math.abs(dy)/2));
+   const y=origins[f.id],dy=-k*f.v,lx=x+(left.includes(f.id)?-64:64);
+   arrow(d,x,y,0,dy,f.color,sub(f.id)+'  '+fmt(Math.abs(f.v))+' N',lx,y+Math.sign(dy)*Math.max(15,Math.abs(dy)/2));
   }
   const r=compareDeskForces(p.a,p.b);
-  d.text(300,651,sub(Number(p.a))+' と '+sub(Number(p.b))+'：'+r.kind,C.ink,21,'center');
+  d.text(300,445,sub(Number(p.a))+' と '+sub(Number(p.b))+'：'+r.kind,C.ink,21,'center');
+  d.arrow(39,473,39+10*k,473,C.muted,2.5);d.text(49+10*k,473,'10 N（共通縮尺）',C.muted,19);
  },
  p=>[...deskForces(p.W).map(f=>forceMetric(f)),m('比較した2力の関係',compareDeskForces(p.a,p.b).kind),m('判定理由',compareDeskForces(p.a,p.b).reason)],
- ['机の上の物体Aは静止している。物体Aの重力・垂直抗力、机と地球がAから受ける力はすべて同じ大きさ。','F₁とF₃はAと机の作用・反作用。F₂とF₄はAと地球の作用・反作用。F₁とF₂は同じ物体Aにはたらくつり合いの2力。','力を選択すると該当する2つの矢印を表示する。机や地球自身に働く他の力は省略した模式図。'],[L('机と物体Aの接触力',C.blue),L('物体Aと地球の引力',C.orange)]);
-comparison.simulationLabel='② つり合いとの違い';comparison.canvasHeight=680;
+ ['机の上の物体Aは静止している。物体Aの重力・垂直抗力、机と地球がAから受ける力はすべて同じ大きさ。','F₁とF₃はAと机の作用・反作用。F₂とF₄はAと地球の作用・反作用。F₁とF₂は同じ物体Aにはたらくつり合いの2力。','力を選択すると該当する2つの矢印を表示する。机や地球自身に働く他の力は省略した模式図。','矢印は同じ縮尺で力の大きさに比例する。大きな力で矢印が重ならないよう共通縮尺を調整し、10 Nの目安を表示する。'],[L('机と物体Aの接触力',C.blue),L('物体Aと地球の引力',C.orange)]);
+comparison.simulationLabel='② つり合いとの違い';comparison.canvasHeight=492;
 comparison.metricSections=[['4つの力',4],['判定',2]];
 comparison.onParameterChange=(p,key)=>{if(key==='a'||key==='b')p.view='selected'};
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import lesson,{twoForceBalance,balancedMotion,balanceTrack,stackForces,fourForceBalance} from '../src/lessons/force-balance.js';
+import lesson,{twoForceBalance,balancedMotion,balanceTrack,stackForces,stackDiagram,fourForceBalance} from '../src/lessons/force-balance.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' != '+b);
 test('第14講①：合力と作用線、偶力・回転方向',()=>{
  const p={f1:5,f2:5,h1:0,h2:0};
@@ -83,7 +83,7 @@ test('第14講④：合力の角度は0°以上360°未満、合力0 Nなら向�
   assert.equal(fourForceBalance({...p,mode:'auto'}).angle,null);
  }
 });
-test('第14講③：全2700整数荷重・着目条件で同じ矢印縮尺・作用点を維持する',()=>{
+test('第14講③：全整数荷重・着目条件で共通縮尺と作用点を維持し、矢印の重なりを防ぐ',()=>{
  const mode=lesson.variants[1];
  const draw=p=>{
   const arrows=[],boxes=[],labels=[];
@@ -91,30 +91,40 @@ test('第14講③：全2700整数荷重・着目条件で同じ矢印縮尺・�
    text:(x,y,t)=>labels.push(t),ground(){},line(){},circle(){}};
   mode.draw(d,p);
   const reference=arrows.pop(),scale=(reference.u-reference.x)/10;
-  near(reference.v,reference.y);near(scale,2.5);
+  near(reference.v,reference.y);near(scale,stackDiagram(p).k);assert.ok(scale>0);
   assert.ok(labels.includes('10 N（共通縮尺）'));
   return {arrows,boxes,scale};
  };
- for(let a=1;a<=30;a++)for(let b=1;b<=30;b++)for(const focus of ['A','B','both']){
-  const {arrows,boxes,scale}=draw({a,b,focus});
-  const [A,B]=boxes,centA=A.y+A.h/2,centB=B.y+B.h/2,contact=A.y,bottom=A.y+A.h;
-  const expected=focus==='A'?[[centA,a],[contact,b],[bottom,-a-b]]:
-   focus==='B'?[[centB,b],[contact,-b]]:[[centB,b],[centA,a],[bottom,-a-b]];
+ for(let a=1;a<=30;a++)for(let b=0;b<=30;b++)for(const focus of ['A','B','both']){
+  const p={a,b,focus};mode.normalize(p);
+  const {arrows,boxes,scale}=draw(p);
+  const [A,B]=boxes,centA=A.y+A.h/2,centB=B?B.y+B.h/2:null,contact=A.y,bottom=A.y+A.h;
+  assert.ok(A.w>A.h);
+  if(B)assert.ok(B.w>B.h);
+  const expected=p.focus==='A'?[[centA,a],...(b>0?[[contact,b]]:[]),[bottom,-a-b]]:
+   p.focus==='B'?[[centB,b],[contact,-b]]:[[centB,b],[centA,a],[bottom,-a-b]];
   assert.equal(arrows.length,expected.length);
   for(const [i,[y,force]] of expected.entries()){
    const r=arrows[i];near(r.x,300);near(r.u,r.x);near(r.y,y);near(r.v-r.y,force*scale);
-   assert.ok(r.y>=B.y&&r.v>=B.y&&r.y<=bottom&&r.v<=bottom);
+   const top=B?B.y:A.y;
+   assert.ok(r.y>=top&&r.v>=top&&r.y<=bottom&&r.v<=bottom);
   }
-  // No intersecting shafts or tips, even at maximum weight.
+  // Shafts cannot meet even at maximum weight.
   for(let i=0;i<arrows.length;i++)for(let j=i+1;j<arrows.length;j++){
    const r=arrows[i],s=arrows[j];
-   assert.ok(Math.max(r.y,r.v)<=Math.min(s.y,s.v)||Math.max(s.y,s.v)<=Math.min(r.y,r.v));
+   assert.ok(Math.max(r.y,r.v)+9.9<=Math.min(s.y,s.v)||Math.max(s.y,s.v)+9.9<=Math.min(r.y,r.v),JSON.stringify({p,r,s}));
   }
  }
- const before=draw({a:12,b:4,focus:'A'}).arrows,after=draw({a:24,b:4,focus:'A'}).arrows;
- near(after[0].v-after[0].y,2*(before[0].v-before[0].y));
- assert.deepEqual(after[1],before[1]);
- near(after[2].v-after[2].y,1.75*(before[2].v-before[2].y));
- const bBefore=draw({a:12,b:4,focus:'B'}).arrows,bAfter=draw({a:30,b:4,focus:'B'}).arrows;
- assert.deepEqual(bBefore,bAfter);
+ // The default problem is both more compact and has longer arrows.
+ assert.ok(mode.canvasHeight<500);
+ const aDefault=draw({a:12,b:4,focus:'A'}),bDefault=draw({a:12,b:4,focus:'B'});
+ assert.ok(aDefault.scale>2.5);
+ assert.ok(bDefault.scale>3*2.5);
+ // Changing the unobserved A does not change B's displayed forces.
+ const bAfter=draw({a:30,b:4,focus:'B'});
+ assert.deepEqual(bDefault.arrows,bAfter.arrows);
+ // The scale is fixed until a potential overlap requires a reduction.
+ const small1=draw({a:1,b:1,focus:'A'}),small2=draw({a:2,b:1,focus:'A'});
+ near(small1.scale,small2.scale);
+ assert.deepEqual(small1.arrows[1],small2.arrows[1]);
 });
