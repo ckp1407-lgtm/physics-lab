@@ -229,17 +229,39 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  location.hash='#lesson-39';events.hashchange();
  assert.equal(nodes['lesson-picker'].value,'39');
  assert.equal(cls(view,'lab-panel').length,1);
- // The two simulations belong to lesson 18, not to a new lecture.
+ // Lesson 18: five simulations in teaching order; existing two are unchanged.
  location.hash='#18';events.hashchange();
  const tabs=cls(view,'simulation-choice');
- assert.equal(tabs.length,2);assert.equal(tabs[0].attributes['aria-pressed'],'true');
+ assert.deepEqual(tabs.map(b=>b.textContent),['① 圧力と密度','② 水圧の導出','③ 水圧と浮力','④ 浮く・沈む','⑤ おもりを載せた浮体']);assert.equal(tabs[0].attributes['aria-pressed'],'true');
  const find=id=>document.getElementById(id);
  const change=(id,val)=>{const input=find('control-'+id);input.value=String(val);input.emit('input')};
  const metrics=()=>Object.fromEntries(cls(view,'metric').map(n=>[n.children[0].textContent,n.children[1].textContent]));
+ const exact18=(id,v)=>{const field=find('out-'+id);field.value=String(v);field.emit('input');field.emit('change')};
+ assert.equal(metrics()['圧力 P'],'2,000');
+ find('action-half-area').emit('click');assert.equal(metrics()['圧力 P'],'4,000');
+ exact18('S',.001);assert.equal(find('action-half-area').disabled,true);
+ change('mode','orientation');assert.equal(find('control-F').closest('.control').hidden,true);assert.equal(find('action-half-area').hidden,true);
+ assert.equal(metrics()['圧力 P'],'2,940');change('face','ac');assert.equal(metrics()['圧力 P'],'1,960');
+ change('face','bc');assert.equal(metrics()['圧力 P'],'980');
+ change('mode','density');assert.equal(metrics()['密度 ρ'],'1,000');
+ exact18('V',.0005);assert.equal(metrics()['密度 ρ'],'4,000');
+ cls(view,'reset')[0].emit('click');assert.equal(find('control-mode').value,'density');assert.equal(metrics()['密度 ρ'],'1,000');
+ change('mode','orientation');assert.equal(find('control-face').value,'bc');
+ tabs[1].emit('click');assert.equal(metrics()['液体による圧力'],'19,600');assert.equal(metrics()['大気圧を含む圧力'],'119,600');
+ exact18('S',.08);assert.equal(metrics()['液体による圧力'],'19,600');
+ exact18('h',0);assert.equal(metrics()['液体による圧力'],'0');assert.equal(metrics()['大気圧を含む圧力'],'100,000');
+ tabs[4].emit('click');assert.equal(metrics()['水面上の高さ'],'0.08');assert.equal(metrics()['水中の高さ'],'0.12');
+ find('action-load-limit').emit('click');assert.equal(metrics()['状態'],'完全水没の限界');assert.equal(metrics()['水面上の高さ'],'0');
+ exact18('load',1.3);assert.equal(metrics()['状態'],'沈む');
+ change('rhoObject',1500);assert.equal(find('action-load-limit').disabled,true);
+ tabs[0].emit('click');assert.equal(find('control-mode').value,'orientation');assert.equal(find('control-face').value,'bc');
+ tabs[1].emit('click');assert.equal(metrics()['液体による圧力'],'0');
+ tabs[4].emit('click');assert.equal(metrics()['状態'],'沈む');
+ tabs[2].emit('click');
  change('h',2);
  assert.equal(find('control-rhoObject'),null);
- tabs[1].emit('click');
- assert.equal(tabs[1].attributes['aria-pressed'],'true');
+ tabs[3].emit('click');
+ assert.equal(tabs[3].attributes['aria-pressed'],'true');
  assert.equal(nodes['lesson-picker'].value,'18');
  assert.equal(metrics()['最終的に水面から出る高さ'],'0.32');
  change('rhoObject',1000);assert.equal(metrics()['状態'],'中性浮力');assert.equal(metrics()['最終的に水面から出る高さ'],'0');
@@ -247,8 +269,8 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  change('rhoObject',500);assert.equal(metrics()['最終的に水面から出る高さ'],'0.4');
  change('h',3);assert.equal(metrics()['最終的に水面から出る高さ'],'0.4');
  change('area',.2);assert.equal(metrics()['最終的に水面から出る高さ'],'0.4');
- tabs[0].emit('click');assert.equal(Number(find('control-h').value),2);assert.equal(find('control-rhoObject'),null);
- tabs[1].emit('click');assert.equal(Number(find('control-rhoObject').value),500);
+ tabs[2].emit('click');assert.equal(Number(find('control-h').value),2);assert.equal(find('control-rhoObject'),null);
+ tabs[3].emit('click');assert.equal(Number(find('control-rhoObject').value),500);
  cls(view,'reset')[0].emit('click');assert.equal(Number(find('control-rhoObject').value),600);assert.equal(metrics()['最終的に水面から出る高さ'],'0.32');
 
  // Animation starts at the initial depth and can be played, paused, scrubbed and rewound.
@@ -276,8 +298,8 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  rewind.emit('click');assert.equal(Number(find('control-t').value),0);
  change('t',end);change('rhoObject',1000);assert.equal(Number(find('control-t').value),0);
  assert.equal(Number(find('control-t').max),.01);
- find('play').emit('click');tabs[0].emit('click');assert.equal(frames.size,0);
- tabs[1].emit('click');assert.equal(metrics()['状態'],'中性浮力');
+ find('play').emit('click');tabs[2].emit('click');assert.equal(frames.size,0);
+ tabs[3].emit('click');assert.equal(metrics()['状態'],'中性浮力');
 
  // Both lecture surfaces toggle the actual HTML disabled state, not just the style.
  for(const id of [19,20]){

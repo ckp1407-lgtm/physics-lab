@@ -3,6 +3,7 @@ import gravitySpringLesson from './gravity-spring.js?v=0.21.7';
 import actionReactionLesson from './action-reaction.js?v=0.21.5';
 import forceRepresentationLesson from './force-representation.js?v=0.21.4';
 import forceBalanceLesson from './force-balance.js?v=0.21.3';
+import {pressureDensity,waterColumn,loadedFloat} from './pressure-lab.js?v=0.21.9';
 import floatingSimulation from './floating.js?v=0.4.0';
 import {G,rad,clamp,buoyancy,fmt} from '../physics.js';
 import {horizontalAt,coupledAt,inclineAt,motionBounds,MOTION_DURATION} from '../surface-motion.js?v=0.8.0';
@@ -135,7 +136,10 @@ sim(21,'運動方程式③：斜面・摩擦','傾斜角や摩擦を変えて、
  [L('外力 F',C.blue),L('重力 mg',C.orange),L('垂直抗力 N',C.green),L('摩擦力',C.purple)],translationAnimation)
 ]);
 
-const pressureLesson=lessons.find(l=>l.id===18);
-pressureLesson.simulationLabel='① 水圧と浮力';
-pressureLesson.variants=[floatingSimulation];
+const pressureIndex=lessons.findIndex(l=>l.id===18),pressureLesson=lessons[pressureIndex];
+pressureLesson.simulationLabel='③ 水圧と浮力';
+const floatingVariant={...floatingSimulation,simulationLabel:'④ 浮く・沈む'};
+lessons[pressureIndex]={...pressureDensity,group:pressureLesson.group,title:pressureLesson.title,
+ subtitle:'圧力・密度、水圧の導出、浮力、浮く条件とおもりを載せたときの変化を確かめよう。',
+ variants:[waterColumn,pressureLesson,floatingVariant,loadedFloat]};
 export default lessons;

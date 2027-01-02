@@ -1,4 +1,4 @@
-import mechanics from './lessons/mechanics.js?v=0.21.8';
+import mechanics from './lessons/mechanics.js?v=0.21.9';
 import energy from './lessons/energy.js?v=0.13.0';
 import heat from './lessons/heat.js?v=0.19.0';
 import waves from './lessons/waves.js?v=0.20.2';
@@ -185,7 +185,7 @@ function refresh(){
  for(const [key,show] of Object.entries(visibility)){const child=$('control-'+key)?.closest('.control');if(child)child.hidden=!show}
  for(const action of active.actionButtons||[]){
   const button=$('action-'+action.id);
-  if(button){button.textContent=action.label(values);if(action.pressed)button.setAttribute('aria-pressed',String(action.pressed(values)))}
+  if(button){button.textContent=action.label(values);if(action.hiddenWhen)button.hidden=Boolean(action.hiddenWhen(values));if(action.disabledWhen)button.disabled=Boolean(action.disabledWhen(values));if(action.pressed)button.setAttribute('aria-pressed',String(action.pressed(values)))}
  }
  const play=$('play');
  if(play&&active.animation){const timing=active.controls.find(c=>c.id===active.animation.key);play.disabled=controlMax(timing)<=controlMin(timing);}
@@ -310,7 +310,7 @@ function renderLab(host,mode,states){
  host.replaceChildren();active=mode;
  values=states.get(active)||initialValues(active);active.normalize?.(values);states.set(active,values);
  const formula=el('div','formula-strip');for(const f of active.formula)formula.append(el('span','',f));host.append(formula);
- const card=el('section','lab-panel'),head=el('div','lab-header'),h=el('div');h.append(el('h2','',active===current?'シミュレーション':active.title),el('p','',active===current?'スライダーまたは数値入力で調整':active.subtitle));let reset=el('button','reset','初期値に戻す');reset.type='button';reset.addEventListener('click',()=>{stop();values=initialValues(active);states.set(active,values);if(active.liveMotion)motionState=active.liveMotion.create();refresh()});head.append(h,reset);card.append(head);
+ const card=el('section','lab-panel'),head=el('div','lab-header'),h=el('div');h.append(el('h2','',active===current?'シミュレーション':active.title),el('p','',active===current?'スライダーまたは数値入力で調整':active.subtitle));let reset=el('button','reset','初期値に戻す');reset.type='button';reset.addEventListener('click',()=>{stop();values=active.resetValues?active.resetValues(values):initialValues(active);states.set(active,values);if(active.liveMotion)motionState=active.liveMotion.create();refresh()});head.append(h,reset);card.append(head);
  const body=el('div','lab-body'),viz=el('div','viz');
  if(active.liveMotion){
   // Keep the sliders next to the particle view on small screens.
@@ -330,7 +330,7 @@ function renderLab(host,mode,states){
   const row=el('div','play-row');
   for(const action of active.actionButtons){
    const b=el('button','',action.label(values));b.id='action-'+action.id;b.type='button';
-   b.addEventListener('click',()=>{if(action.pauseAnimation)stop();action.run(values);refresh()});row.append(b);
+   b.addEventListener('click',()=>{if(action.disabledWhen?.(values)||action.hiddenWhen?.(values))return;if(action.pauseAnimation)stop();action.run(values);refresh()});row.append(b);
   }
   viz.append(row);
  }
