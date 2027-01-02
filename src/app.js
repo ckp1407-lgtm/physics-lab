@@ -1,5 +1,5 @@
 import mechanics from './lessons/mechanics.js?v=0.21.13';
-import energy from './lessons/energy.js?v=0.13.0';
+import energy from './lessons/energy.js?v=0.21.14';
 import heat from './lessons/heat.js?v=0.19.0';
 import waves from './lessons/waves.js?v=0.20.2';
 import {Draw} from './draw.js?v=0.10.0';

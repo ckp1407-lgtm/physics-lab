@@ -1,3 +1,4 @@
+import {workModes} from './work-lab.js?v=0.21.14';
 import {G,rad,clamp,energyK,energyU,springU,fmt} from '../physics.js';
 import {C,L} from '../draw.js';
 import {pulleySimulations} from './pulleys.js?v=0.9.0';
@@ -11,11 +12,7 @@ const waveHeight=p=>p.H;
 const grav=(m,h)=>m*G*h;
 const pend=p=>{const a=rad(p.theta)*Math.cos(2*Math.PI*p.phase),h=p.len*(1-Math.cos(a)),H=p.len*(1-Math.cos(rad(p.theta))),E=grav(p.m,H),U=grav(p.m,h),K=Math.max(0,E-U);return {a,h,H,E,U,K,v:Math.sqrt(2*K/p.m)};};
 const lessons=group('仕事とエネルギー',[
-sim(22,'仕事と仕事率','力、移動距離、時間を変えて仕事と仕事率を比較する。',['W = Fx','P = W/t'],
- [s('F','物体に加える力 F',0,50,1,20,'N'),s('x','移動距離 x',0,10,.1,4,'m'),s('t','所要時間 t',.5,20,.5,5,'s'),o('mode','力と移動方向',[['same','同じ向き'],['perp','垂直な向き']])],
- (d,p)=>{const start=90,end=start+p.x*40;d.ground();d.rect(start,208,70,82,'#fff',C.slate,1);d.box(end,208,70,82,'物体');d.arrow(start+35,318,end+35,318,C.green,2.5);d.text((start+end)/2+35,345,fmt(p.x)+' m',C.green,18,'center');if(p.mode==='same')d.arrow(end+35,246,end+35+p.F*1.2,246,C.blue,4);else d.arrow(end+35,246,end+35,246-p.F*2,C.blue,4);d.text(300,98,'F = '+fmt(p.F)+' N',C.blue,24,'center');d.text(300,134,p.mode==='same'?'力と移動が同じ向き':'力に沿った移動距離は 0',C.ink,17,'center');},
- p=>{const W=p.mode==='same'?p.F*p.x:0;return[m('仕事',W,'J'),m('仕事率',W/p.t,'W')]},
- ['同じ仕事を短い時間で行うと、仕事率が大きくなる。','力と移動方向が垂直な場合、その力のする仕事は0。'],[L('力',C.blue),L('移動距離',C.green)]),
+workModes[0],
 sim(23,'仕事の原理','斜面・定滑車・動滑車を使ったときの力、移動距離、仕事を比較しよう。',['F = mg sinθ','s = h/sinθ','W = mgh'],
  [mslide(),s('h','持ち上げる高さ h',.5,4,.1,2,'m'),s('theta','斜面の角度 θ',15,75,5,30,'°')],
  (d,p)=>{const t=rad(p.theta),len=p.h/Math.sin(t),scale=Math.min(280/len,220/p.h),h=p.h*scale,base=len*Math.cos(t)*scale,x=63,y=295;
@@ -38,6 +35,8 @@ sim(27,'力学的エネルギー保存①','振り子の位置によって、位
 energyTrack
 ]);
 
+const workRateLesson=lessons.find(l=>l.id===22);
+workRateLesson.variants=workModes.slice(1);
 const workLesson=lessons.find(l=>l.id===23);
 workLesson.simulationLabel='① 斜面';
 workLesson.variants=pulleySimulations;
