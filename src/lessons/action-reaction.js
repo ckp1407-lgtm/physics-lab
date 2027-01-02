@@ -1,3 +1,4 @@
+import {adaptiveScale,scaleRuler} from '../vector-scale.js?v=0.21.19';
 import {C,L} from '../draw.js';
 import {fmt} from '../physics.js';
 import {slider as s,select as o,metric as m,sim} from './common.js';
@@ -32,7 +33,7 @@ export function horizontalPair(p){
 const first=sim(15,'作用・反作用の法則','作用・反作用の大きさと向き、力のつり合いとの違いを確認しよう。',['F(A→B) = −F(B→A)'],
  [o('mode','状況',[['push','物体同士が押し合う'],['pull','物体同士が引き合う（引力）'],['wall','手で壁を押す']]),forceControl('F','物体間の力',6)],
  (d,p)=>{
-  const q=horizontalPair(p),pull=p.mode==='pull',wall=p.mode==='wall',x=300,y=158,k=5,top=82,h=152;
+  const q=horizontalPair(p),pull=p.mode==='pull',wall=p.mode==='wall',x=300,y=158,k=pairScale(p),top=82,h=152;
   const a=pull?{x:60,w:140}:{x:110,w:190},b=pull?{x:400,w:140}:{x:300,w:190};
   block(d,a.x,top,a.w,h,wall?'手（A）':'物体A');
   block(d,b.x,top,b.w,h,wall?'壁（B）':'物体B');
@@ -41,10 +42,10 @@ const first=sim(15,'作用・反作用の法則','作用・反作用の大きさ
   arrow(d,ax,y,k*q[0].v,0,q[0].color,'F₂',a.x+a.w/2,250);
   arrow(d,bx,y,k*q[1].v,0,q[1].color,'F₁',b.x+b.w/2,250);
   d.text(300,36,'同一直線上に、同じ大きさ・反対の向き',C.muted,22,'center');
-  d.text(300,290,'矢印の縮尺は固定',C.muted,18,'center');
+  d.text(300,290,'2力は共通縮尺',C.muted,18,'center');
  },
  p=>[...horizontalPair(p).slice().reverse().map(f=>forceMetric(f,horizontal)),m('2力の大きさの差',0,'N')],
- ['作用・反作用は大きさが等しく、向きが反対で、ここでは同一作用線上にある。','作用する物体が異なるので、同じ物体にはたらく力のつり合いとは異なる。','引力の例は物体間に直接働く力（磁力など）の模式図。物体が壁を押すと、壁が動かなくても物体は壁から反作用を受ける。','力の矢印の縮尺は固定。0 Nでは矢印も向きもない。'],[L('F₁：A→B',C.blue),L('F₂：B→A',C.orange)]);
+ ['作用・反作用は大きさが等しく、向きが反対で、ここでは同一作用線上にある。','作用する物体が異なるので、同じ物体にはたらく力のつり合いとは異なる。','引力の例は物体間に直接働く力（磁力など）の模式図。物体が壁を押すと、壁が動かなくても物体は壁から反作用を受ける。','力の矢印は共通の推奨縮尺。0 Nでは矢印も向きもない。'],[L('F₁：A→B',C.blue),L('F₂：B→A',C.orange)]);
 first.simulationLabel='① 大きさと向き';first.canvasHeight=312;
 
 const deskNames=['','物体Aが机から受ける力','物体Aが地球から受ける重力','机が物体Aから受ける力','地球が物体Aから受ける力'];
@@ -107,7 +108,7 @@ export function gravityPair(W){
 const gravity=sim(15,'重力の作用・反作用','接触していなくても、物体と地球は互いに引き合う。',['F(地球→A) = −F(A→地球)'],
  [forceControl('W','物体が受ける重力',5,1)],
  (d,p)=>{
-  const x=300,a=65,b=340,k=3.7,q=gravityPair(p.W);
+  const x=300,a=65,b=340,k=gravityScale(p),q=gravityPair(p.W);
   d.circle(x,a,23,'#edf2f6',C.slate);d.text(x+40,a,'物体A',C.ink,23);
   d.circle(x,b,56,'#d9eaf4',C.slate);
   // Schematic globe, not a geographical map.
@@ -206,7 +207,7 @@ const multiple=sim(15,'複数の物体にはたらく力','左右の力を変え
  only(forceControl('Lrope','左側の物体間の力',12),'rope'),only(forceControl('Rrope','右側の物体間の力',12),'rope'),
  only(forceControl('Ltriple','左側の物体間の力',10),'triple'),only(forceControl('Rtriple','右側の物体間の力',6),'triple')],
  (d,p)=>{
-  const q=multiState(p),x1=205,x2=395,y=156,top=85,h=142,bw=x2-x1,k=2.7;
+  const q=multiState(p),x1=205,x2=395,y=156,top=85,h=142,bw=x2-x1,k=multiScale(p);
   if(q.rope){
    block(d,x1,top,bw,h,'物体A',q.focus==='A');
    d.line(20,y,x1,y,q.focus==='B'?C.blue:C.slate,q.focus==='B'?4:2);
@@ -232,5 +233,11 @@ const multiple=sim(15,'複数の物体にはたらく力','左右の力を変え
  ['糸の例では中央の物体Aの受ける水平合力は右の張力−左の張力。糸の他端にはたらく力は未設定のため、糸全体のつり合いは判定しない。','3物体の例では中央の物体Bの合力は左から押す力−右から押される力。例題・演習と同じく、図示した水平方向の力だけを考える。','各作用・反作用の組は同じ大きさ・逆向き。異なる組の力は異なる大きさでもよい。物体の移動や他の外力は扱わない瞬間的な模式図。','2つの状況の設定は個別に保持し、矢印の縮尺は固定する。'],[L('左側の作用・反作用',C.blue),L('右側の作用・反作用',C.orange),L('着目対象の合力',C.green)]);
 multiple.simulationLabel='⑤ 複数の物体';multiple.canvasHeight=375;
 multiple.metricSections=[['4つの力',4],['着目した対象',3]];
+const pairScale=p=>adaptiveScale([p.F],p.mode==='pull'?140:155);
+const gravityScale=p=>adaptiveScale([p.W],110);
+const multiScale=p=>{const q=multiState(p);return adaptiveScale([...q.forces.map(f=>f.v),q.net],80)};
+first.vectorScales=p=>[scaleRuler(pairScale(p))];
+gravity.vectorScales=p=>[scaleRuler(gravityScale(p))];
+multiple.vectorScales=p=>[scaleRuler(multiScale(p))];
 first.variants=[comparison,gravity,stack,multiple];
 export default first;

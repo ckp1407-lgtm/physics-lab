@@ -1,3 +1,4 @@
+import {adaptiveScale,comparisonScale,referenceFor} from '../vector-scale.js?v=0.21.19';
 import {C,L} from '../draw.js';
 import {fmt,G} from '../physics.js';
 import {slider as s,select as o,metric as m,sim} from './common.js';
@@ -36,7 +37,7 @@ function forceScale(d,y,k,F){
  const right=574,left=right-k*F;
  d.line(left,y,right,y,C.orange,3);
  d.line(left,y-5,left,y+5,C.orange,2);d.line(right,y-5,right,y+5,C.orange,2);
- d.text(left-12,y,fmt(F)+' N',C.muted,20,'right');
+ d.text(left-12,y,String(F)+' N',C.muted,20,'right');
 }
 function wall(d,x,y){
  d.line(x,y-24,x,y+24,C.slate,3);
@@ -74,7 +75,7 @@ export function horizontalForceScale(forces){
 const gravitySim=sim(16,'重力とばねの力','質量と重力、ばねの変形と弾性力、つり合いを4つのシミュレーションで確かめよう。',['W = mg','F = kx'],
  [o('mode','比較方法',[['planets','地球・月・火星'],['custom','任意の重力加速度']]),{...mass('m','質量 m',.1,15,6),step:.05},hideUnless(gravity(),'custom')],
  (d,p)=>{
-  const data=gravityComparison(p),sf=1.65;
+  const data=gravityComparison(p),sf=comparisonScale(p,data.map(q=>q.W),240,240/150);
   for(const [i,{name,g,W}] of data.entries()){
    const cx=600*(i+.5)/data.length;
    d.text(cx,25,name,C.ink,25,'center');
@@ -84,17 +85,17 @@ const gravitySim=sim(16,'重力とばねの力','質量と重力、ばねの変�
    arrow(d,cx,111,0,sf*W,C.orange);
    d.text(cx,396,fmt(W,3)+' N',C.ink,24,'center');
   }
-  forceScale(d,443,sf,50);
+  forceScale(d,443,sf,referenceFor(sf));
  },
  p=>[m('質量（場所によらず一定）',p.m,'kg',3),m('地球での重力（比較基準）',p.m*G,'N',3)],
- ['同じ物体の質量は地球・月・火星でも変わらない。重力 W = mg は重力加速度 g に比例する。','月面では地球より重力が小さい。任意の重力加速度を設定すると、0 m/s² の場合も調べられる。','図は重力のみを表示した模式図。矢印の縮尺は固定。'],[L('重力 mg',C.orange)]);
+ ['同じ物体の質量は地球・月・火星でも変わらない。重力 W = mg は重力加速度 g に比例する。','月面では地球より重力が小さい。任意の重力加速度を設定すると、0 m/s² の場合も調べられる。','図は重力のみを表示した模式図。矢印は固定縮尺と推奨縮尺を切り替えられる。'],[L('重力 mg',C.orange)]);
 gravitySim.simulationLabel='① 質量と重力';gravitySim.canvasHeight=465;
 gravitySim.comparison={caption:'重力の比較',firstColumn:'場所',columns:['質量 [kg]','重力 [N]','地球に対する比'],rows:p=>gravityComparison(p).map(q=>[q.name,fmt(q.m,3),fmt(q.W,3),fmt(q.ratio,3)+' 倍'])};
 
 const deformation=sim(16,'ばねの伸び・縮みと弾性力','自然長・現在の長さ・ばね定数を変え、弾性力の大きさと向きを調べよう。',['x = L − L₀','Fₓ = −kx'],
  [natural(),s('L','現在の長さ L',1,60,1,14,'cm'),kControl('k','ばね定数 k',50)],
  (d,p)=>{
-  const q=hookeState(p),{left,px,width,height}=horizontalSpring,nat=left+px*p.L0,end=left+px*p.L,{sf,reference}=horizontalForceScale([q.F]);
+  const q=hookeState(p),{left,px,width,height}=horizontalSpring,nat=left+px*p.L0,end=left+px*p.L,{sf,reference}=springScale(p,[q.F],165);
   d.text(left,28,'自然長 '+fmt(p.L0,3)+' cm',C.ink,23);
   wall(d,left,90);coil(d,left,90,nat,90);block(d,nat,90-height/2,width,height,C.slate);
   d.line(nat,118,nat,136,C.muted,1.5,[5,5]);d.line(nat,179,nat,194,C.muted,1.5,[5,5]);
@@ -115,13 +116,13 @@ const deformation=sim(16,'ばねの伸び・縮みと弾性力','自然長・現
   m('伸び・縮みの大きさ',Math.abs(q.x)/100,'m',5),
   m('弾性力の大きさ',q.magnitude,'N',3),m('弾性力の向き',q.direction)
  ]},
- ['自然長からの変位 x は右向きを正とし、力を計算するときは cm を m に直す。','伸びたばねの弾性力は左向き、縮んだばねの弾性力は右向き。自然長では0 N。','ばね定数 k が大きいほど同じ変形に対する弾性力が大きい。図はフックの法則が成り立つ理想ばね。','ばねの長さの縮尺は固定。力の矢印は見やすさのため縮尺を段階的に調整するので、図中の基準目盛りと比較しよう。'],[L('右端の物体に働く弾性力',C.orange)]);
+ ['自然長からの変位 x は右向きを正とし、力を計算するときは cm を m に直す。','伸びたばねの弾性力は左向き、縮んだばねの弾性力は右向き。自然長では0 N。','ばね定数 k が大きいほど同じ変形に対する弾性力が大きい。図はフックの法則が成り立つ理想ばね。','ばねの長さの縮尺は固定。力の矢印は固定縮尺と推奨スケールを切り替え、図中の基準目盛りと比較しよう。'],[L('右端の物体に働く弾性力',C.orange)]);
 deformation.simulationLabel='② 伸び・縮みと弾性力';deformation.canvasHeight=380;
 
 const comparison=sim(16,'ばね定数の比較','同じ長さだけ伸ばした場合と、同じ力で引いた場合を比較しよう。',['F = kx','x = F/k'],
  [o('mode','比較方法',[['stretch','同じ長さだけ伸ばす'],['force','同じ力で引っ張る']]),kControl('kA','ばねAのばね定数',80,40),kControl('kB','ばねBのばね定数',120,40),hideUnless(s('x','共通の伸び x',0,20,.5,5,'cm'),'stretch'),hideUnless(s('F','共通の引く力 F',0,20,.5,12,'N'),'force')],
  (d,p)=>{
-  const q=springComparison(p),colors=[C.blue,C.green],{left,px,width,height}=horizontalSpring,{sf,reference}=horizontalForceScale(q.map(v=>v.F));
+  const q=springComparison(p),colors=[C.blue,C.green],{left,px,width,height}=horizontalSpring,{sf,reference}=springScale(p,q.map(v=>v.F),60);
   for(let i=0;i<2;i++){
    const v=q[i],y=78+i*138,end=left+px*(10+v.x),nat=left+px*10,color=colors[i];
    d.text(left,y-46,'ばね'+(i?'B':'A')+'（'+fmt(v.k,3)+' N/m）',color,23);
@@ -151,15 +152,15 @@ const comparison=sim(16,'ばね定数の比較','同じ長さだけ伸ばした�
   d.text(b,637,'伸び [cm]',C.ink,22,'right');
  },
  p=>[m('硬いばね',p.kA===p.kB?'同じ':p.kA>p.kB?'ばねA':'ばねB'),m('比較条件',p.mode==='stretch'?fmt(p.x,3)+' cm':fmt(p.F,3)+' N')],
- ['同じ伸びならばね定数の大きいばねの方が弾性力が大きい。','同じ力ならばね定数の大きいばねの方が伸びにくい。両方とも自然長10 cmとして比較する。','点は現在の条件を表し、直線の傾きはばね定数に対応する。横軸は cm なので、傾きの数値は k/100 N/cm。','ばねの長さの縮尺は固定。2本の矢印の長さは共通縮尺で力の大きさに比例する。力の縮尺を段階的に調整するので、図中の基準目盛りと比較しよう。'],[L('ばねA（実線・丸）',C.blue),L('ばねB（破線・四角）',C.green),L('物体に働く弾性力',C.orange)]);
+ ['同じ伸びならばね定数の大きいばねの方が弾性力が大きい。','同じ力ならばね定数の大きいばねの方が伸びにくい。両方とも自然長10 cmとして比較する。','点は現在の条件を表し、直線の傾きはばね定数に対応する。横軸は cm なので、傾きの数値は k/100 N/cm。','ばねの長さの縮尺は固定。2本の矢印の長さは共通縮尺で力の大きさに比例する。力の縮尺を固定または推奨に切り替え、図中の基準目盛りと比較しよう。'],[L('ばねA（実線・丸）',C.blue),L('ばねB（破線・四角）',C.green),L('物体に働く弾性力',C.orange)]);
 comparison.simulationLabel='③ ばね定数の比較';comparison.canvasHeight=658;
 comparison.comparison={caption:'ばねA・Bの比較',firstColumn:'物理量',columns:['ばねA','ばねB'],rows:p=>{
  const [a,b]=springComparison(p);return [['ばね定数 [N/m]',fmt(a.k,3),fmt(b.k,3)],['伸び [cm]',fmt(a.x,3),fmt(b.x,3)],['弾性力 [N]',fmt(a.F,3),fmt(b.F,3)]];
 }};
 
-// Fixed geometry and arrow scales; only canvas height grows for larger extensions.
+// Fixed spring geometry; use a common adaptive force scale and grow the canvas as needed.
 const hangingGeometry=p=>{
- const q=hangingEquilibrium(p),top=32,px=3.2,sf=3,nat=top+px*p.L0,end=top+px*q.L,before=top+px*(p.L0+q.before),cy=end+30;
+ const q=hangingEquilibrium(p),top=32,px=3.2,nat=top+px*p.L0,end=top+px*q.L,before=top+px*(p.L0+q.before),cy=end+30,sf=adaptiveScale([q.W],Math.min(80,cy-top-8));
  return {...q,top,px,sf,nat,end,before,cy,height:Math.max(360,Math.ceil(cy+Math.max(30,sf*q.W)+66))};
 };
 const hanging=sim(16,'重力と弾性力のつり合い','おもりを吊り下げて静止したときの伸びを求め、追加のおもりでどれだけ変化するか確かめよう。',['mg = kx','x = mg/k'],
@@ -180,7 +181,7 @@ const hanging=sim(16,'重力と弾性力のつり合い','おもりを吊り下�
   for(const y of [q.nat,q.end])d.line(dim-7,y,dim+7,y,C.muted,1.5);
   d.text(dim+12,(q.nat+q.end)/2,'x = '+fmt(q.x/100,5)+' m',C.muted,22);
   d.text(22,q.height-25,'合力 0 N',C.ink,23);
-  forceScale(d,q.height-25,q.sf,20);
+  forceScale(d,q.height-25,q.sf,referenceFor(q.sf));
  },
  p=>{const q=hangingEquilibrium(p);return [
   m('合計の質量',q.mass,'kg',3),m(q.W?'重力（下向き）':'重力（向きなし）',q.W,'N',3),
@@ -188,8 +189,13 @@ const hanging=sim(16,'重力と弾性力のつり合い','おもりを吊り下�
   m('追加前の伸び',q.before,'cm',3),m('ばねの伸び',q.x,'cm',3),m('ばねの伸び（m）',q.x/100,'m',5),
   m('ばね全体の長さ',q.L,'cm',3),m('おもり追加による伸びの変化',q.delta,'cm',3)
  ]},
- ['静止したおもりにはたらく重力と弾性力は同じ大きさで向きが反対、合力は0 N。','自然長からの伸び x = mg/k。おもりを追加するとその質量分だけ伸びが増える。','自然長・伸び・力の描画縮尺は固定している。理想ばねの静止状態を示し、振動する運動は第26講で扱う。'],[L('重力 mg',C.orange),L('弾性力 kx',C.green)]);
+ ['静止したおもりにはたらく重力と弾性力は同じ大きさで向きが反対、合力は0 N。','自然長からの伸び x = mg/k。おもりを追加するとその質量分だけ伸びが増える。','自然長・伸びの縮尺は固定、力は共通の推奨縮尺で表示する。理想ばねの静止状態を示し、振動する運動は第26講で扱う。'],[L('重力 mg',C.orange),L('弾性力 kx',C.green)]);
 hanging.simulationLabel='④ 重力と弾性力のつり合い';hanging.canvasHeight=360;hanging.canvasHeightFor=p=>hangingGeometry(p).height;
 hanging.metricSections=[['力のつり合い',4],['ばねの長さ・伸び',5]];
+function springScale(p,values,max){
+ if(p.recommendedScale)return horizontalForceScale(values);
+ const sf=54/max;return {sf,reference:referenceFor(sf)};
+}
+for(const mode of [gravitySim,deformation,comparison])mode.scalePolicy='toggle';
 gravitySim.variants=[deformation,comparison,hanging];
 export default gravitySim;

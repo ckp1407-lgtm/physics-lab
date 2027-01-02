@@ -1,3 +1,4 @@
+import {scaleRuler} from '../vector-scale.js?v=0.21.19';
 import {C,L} from '../draw.js';
 import {fmt} from '../physics.js';
 import {slider as s,select as o,metric as m,sim} from './common.js';
@@ -96,7 +97,7 @@ export const workModes=Array.from({length:6},(_,i)=>{
  const k=i+1,draw=k===2?drawLift:k===3?drawMachines:k===6?drawSlope:(d,p)=>drawHorizontal(d,p,k);
  const q=sim(k===1?22:null,k===1?'仕事と仕事率':titles[k],descriptions[k],formulas[k],controls(k),draw,p=>readout(k,p),study[k],
  k===3?[L('機械 A',C.blue),L('機械 B',C.orange)]:[L('対象の力',C.blue),L('移動方向・変位',C.green),...([2,5,6].includes(k)?[L('重力',C.orange)]:[]),...(k===5?[L('動摩擦力',C.purple)]:[])],{key:'t',rate:1,rateFor:p=>rate(k,p),maxFor:p=>duration(k,p),loop:false,nearCanvas:true,restartOnParameterChange:true,restartAtEnd:true});
- q.simulationLabel=labels[k];q.canvasHeight=[0,320,395,435,520,350,425][k];
+ q.simulationLabel=labels[k];if(k!==3)q.vectorScales=p=>[scaleRuler(k===2?53/Math.max(1,state(k,p).F):k===6?48/Math.max(1,p.m*9.8):(k===5?44:60)/Math.max(1,k===5?p.m*9.8:state(k,p).F))];q.canvasHeight=[0,320,395,435,520,350,425][k];
  q.actionButtons=workPresets[k].map(([label,overrides={}],i)=>({id:'preset-'+i,label:()=>label,pauseAnimation:true,run:p=>Object.assign(p,D[k],overrides,{t:0})}));
  if(k===3)q.comparison={caption:'機械ごとの比較（一定の仕事率）',firstColumn:'物理量',columns:['A','B'],rows:p=>{const z=state(3,p).machines;return [['基準の仕事量 [J]',...z.map(q=>n(q.referenceW))],['基準の所要時間 [s]',...z.map(q=>n(q.referenceT))],['仕事率 [W]',...z.map(q=>n(q.P))],['現在の仕事量 [J]',...z.map(q=>n(q.W))],...(p.mode==='target'?[['目標所要時間 [s]',...z.map(q=>Number.isFinite(q.targetTime)?n(q.targetTime):'到達しない')]]:[])];}};
  return q;

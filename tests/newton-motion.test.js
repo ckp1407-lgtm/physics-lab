@@ -54,12 +54,12 @@ test('第19講⑤：4象限の合力・角度・加速度・変位と固定力�
  near(length(b,C.blue),2*length(a,C.blue));near(length(b,C.orange),length(a,C.orange));near(length(a,C.green),40);
  assert.equal(arrows(planar,{...p,Fx:0,Fy:0}).length,0);
 });
-test('第19講⑥：つり合い、上向き加速、下向き加速、減速・反転と固定縮尺',()=>{
+test('第19講⑥：つり合い、上向き加速、下向き加速、減速・反転と共通縮尺',()=>{
  const p=defaults(vertical),z=verticalState({...p,t:2});near(z.W,19.6);near(z.net,5);near(z.a,2.5);near(z.v,5);near(z.x,5);
  const q=verticalState({...p,F:19.6,v0:2,t:3});near(q.a,0);near(q.v,2);near(q.x,6);assert.equal(q.motion,'等速直線運動');
  const r=verticalState({...p,F:0,v0:4,t:.2});near(r.a,-9.8);assert.equal(r.motion,'速さが減少');
  assert.equal(verticalState({...p,F:0,v0:4,t:1}).motion,'速さが増加');
  const a=arrows(vertical,p),b=arrows(vertical,{...p,F:49.2}),c=arrows(vertical,{...p,m:4});
- near(b[0].length,2*a[0].length);near(b[1].length,a[1].length);
- near(c[0].length,a[0].length);near(c[1].length,2*a[1].length);
+ near(a[0].length/a[1].length,24.6/19.6);near(b[0].length/b[1].length,49.2/19.6);near(c[0].length/c[1].length,24.6/39.2);
+ near(a[0].length,80);near(b[0].length,80);near(c[1].length,80);
 });

@@ -1,3 +1,4 @@
+import {adaptiveScale,comparisonScale,scaleRuler} from '../vector-scale.js?v=0.21.19';
 import {G,fmt} from '../physics.js';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim} from './common.js';
@@ -63,7 +64,7 @@ const pressureDensity=sim(18,'圧力・密度','力と面積の関係、直方�
   const x=300-(bw+depth*.6)/2,y=floor-bh;
   d.ground(35,floor+1,530);cube(d,x,y,bw,bh,depth);
   d.line(x,floor,x+bw,floor,C.orange,4);
-  const ax=x+bw/2+depth*.3,ay=y-depth*.19,len=q.F*(orient?.35:.7);
+  const ax=x+bw/2+depth*.3,ay=y-depth*.19,len=q.F*pressureArrowScale(p);
   if(q.F>EPS)d.arrow(ax,ay-len,ax,ay,C.blue,4);
   d.text(300,27,(orient?'重力 mg = ':'力 F = ')+fmt(q.F,3)+' N',C.ink,23,'center');
   d.text(300,312,'接触面積 S = '+fmt(q.S,5)+' m²',C.muted,21,'center');
@@ -122,7 +123,7 @@ const loadedFloat=sim(null,'おもりを載せた物体の浮力','物体とお�
   const wet=Math.max(surf,top);
   if(bot>wet)d.rect(x+1,wet,bw-2,Math.max(0,bot-wet-1),'#b5dfee',null);
   if(p.load>EPS){const lh=20+Math.min(14,14*p.load/q.total),lw=bw*.6;d.rect(cx-lw/2,top-lh,lw,lh,'#9fb0bf',C.slate,1.5);d.text(cx,top-lh/2,'M',C.ink,18,'center')}
-  const k=78/Math.max(.01,(q.m+loadMax(p))*G,q.capacity*G);
+  const k=loadedScale(p);
   if(q.W>EPS)d.arrow(cx,cy,cx,cy+q.W*k,C.orange,4);
   if(q.F>EPS)d.arrow(cx,cy,cx,cy-q.F*k,C.green,4);
   d.circle(cx,cy,3,C.ink);
@@ -139,4 +140,12 @@ const loadedFloat=sim(null,'おもりを載せた物体の浮力','物体とお�
 );
 loadedFloat.simulationLabel='⑤ おもりを載せた浮体';
 loadedFloat.canvasHeight=510;
+const pressureArrowScale=p=>{
+ const orient=p.mode==='orientation',q=orient?orientationState(p):pressureState(p);
+ const sc=130/Math.max(p.a,p.b,p.c),bw=orient?q.w*sc:70+500*Math.sqrt(q.S),bh=orient?q.h*sc:78,depth=orient?q.d*sc:bw*.42;
+ return adaptiveScale([q.F],Math.min(100,278-bh-depth*.19-55));
+};
+const loadedScale=p=>{const q=loadedFloatState(p);return comparisonScale(p,[q.W,q.F],78,78/(1140*G))};
+pressureDensity.vectorScales=p=>p.mode==='density'?[]:[scaleRuler(pressureArrowScale(p))];
+loadedFloat.scalePolicy='toggle';loadedFloat.vectorScales=p=>[scaleRuler(loadedScale(p))];
 export {pressureDensity,waterColumn,loadedFloat};

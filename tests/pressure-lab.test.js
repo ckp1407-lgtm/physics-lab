@@ -21,7 +21,7 @@ test('第18講①：面積を半分、直方体の向き、密度、矢印の縮
  const p=defaults(pressureDensity),q=pressureState(p);near(q.P,2000);
  const a=draw(pressureDensity,p).arrows[0].len;
  const half=pressureDensity.actionButtons[0];half.run(p);near(p.S,.015);near(pressureState(p).P,4000);near(draw(pressureDensity,p).arrows[0].len,a);
- near(draw(pressureDensity,{...p,F:120}).arrows[0].len,2*a);
+ const stronger={...p,F:120};near(draw(pressureDensity,stronger).arrows[0].len,pressureDensity.vectorScales(stronger)[0].scale*120);
  assert.equal(half.disabledWhen({...p,S:.001}),true);
  for(const [face,P] of [['ab',2940],['ac',1960],['bc',980]]){
   const z=orientationState({...p,face});near(z.P,P);near(z.F,58.8);near(z.V,.006);

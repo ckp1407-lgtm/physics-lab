@@ -176,3 +176,15 @@ html.standalone-refresh,html.standalone-refresh body{overscroll-behavior-y:none}
 .problem-presets-grid button:active{background:#1d608e;color:#fff}
 @media(max-width:650px){.problem-presets{padding:10px 8px}.problem-presets-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr))}}
 .problem-presets-note{font-size:11px;color:var(--muted);line-height:1.5;margin:8px 0 0}
+
+/* Vector scales share the same logical width as the canvas. */
+.vector-rulers{margin:8px 0 12px;font-size:.85rem;color:var(--muted,#52677b)}
+.vector-scale-item{display:flex;align-items:center;gap:10px;min-height:26px;width:100%}
+.vector-scale-bar{display:inline-block;flex-shrink:0;border-top:2px solid currentColor;position:relative;height:1px}
+.vector-scale-bar:before,.vector-scale-bar:after{content:"";position:absolute;top:-5px;height:8px;border-left:2px solid currentColor}
+.vector-scale-bar:before{left:0}.vector-scale-bar:after{right:0}
+.scale-option{display:flex;align-items:center;gap:9px;font-size:1rem;font-weight:600;margin:10px 0 3px;min-height:32px}
+.scale-option input{width:20px;height:20px;accent-color:#2079a9}
+.scale-note{font-size:.8rem;color:#52677b;margin:3px 0 12px}.grid-warning{color:#a05212}
+.control input[hidden],.grid-warning[hidden],.vector-rulers[hidden]{display:none!important}
+.grid-scale-controls{background:#f5f9fc;border:1px solid #d6e3ed;border-radius:10px;padding:10px 12px;margin:8px 0 12px}.grid-scale-controls .control{margin:0 0 8px}.grid-scale-controls .play-row{margin:0}.grid-scale-controls .control-line{gap:8px}

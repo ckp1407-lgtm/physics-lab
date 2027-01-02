@@ -1,3 +1,4 @@
+import {adaptiveScale,scaleRuler} from '../vector-scale.js?v=0.21.19';
 import {C,L} from '../draw.js';
 import {fmt} from '../physics.js';
 import {slider as s,select as o,metric as m,sim} from './common.js';
@@ -45,7 +46,7 @@ const compareSim=sim(null,'質量・傾斜角による加速度の比較','3物�
   d.text(300,355,'同じ時間・同じ斜面方向の距離縮尺',C.muted,19,'center');
  },
  p=>compare(p).map(z=>m(z.name+' の加速度',z.a,'m/s²',3)),
- ['滑らかな斜面で質量には依存せず、傾斜角で加速度が決まる。','3物体を同時に静止から滑らせる。斜面方向の距離の縮尺は3物体共通で、観察中固定。斜面の長さと物体の大きさは模式的。'],[L('速度の向き',C.blue)],anim);
+ ['滑らかな斜面で質量には依存せず、傾斜角で加速度が決まる。','3物体を同時に静止から滑らせる。斜面方向の距離の縮尺は3物体共通で、観察中固定。斜面の長さと物体の大きさは模式的。'],[L('速度',C.blue)],anim);
 compareSim.simulationLabel='② 質量・傾斜角の比較';compareSim.canvasHeight=380;
 compareSim.actionButtons=[preset('example2','例題2',2),preset('exercise03','演習03',2,{mA:2,mB:4,mC:2,thetaA:30,thetaB:30,thetaC:60})];
 compareSim.comparison={caption:'3物体の運動（斜面下向き正）',firstColumn:'物理量',columns:['A','B','C'],rows:p=>{const z=compare(p);return [['斜面方向の重力 [N]',...z.map(c=>n(c.parallel))],['垂直抗力 [N]',...z.map(c=>n(c.N))],['加速度 [m/s²]',...z.map(c=>n(c.a))],['速度 [m/s]',...z.map(c=>n(c.v))],['変位 [m]',...z.map(c=>n(c.x))]]}};
@@ -53,12 +54,12 @@ compareSim.comparison={caption:'3物体の運動（斜面下向き正）',firstC
 const removal=sim(null,'水平面上の運動と引く力の取り除き','設定時刻で外力を0にし、速度の連続性と加速度の変化を確認しよう。',['N = mg','f′ = μ′N','ma = F − f′（滑走中）'],
  [mass('m','物体の質量',4),s('mu','動摩擦係数',0,1,.05,.25),F(20),v(3),s('removeAt','引く力を取り除く時刻',0,5,.1,1.5,'s'),time(3)],
  (d,p)=>{
-  const z=horizontal(p),ex=extent(3,p),x=110+380*z.x/Math.max(1,ex.hi),k=65/Math.max(1,p.F,z.f);
+  const z=horizontal(p),ex=extent(3,p),x=110+380*z.x/Math.max(1,ex.hi),k=removalForceScale(p);
   d.text(300,22,z.t<z.r?'外力あり':'外力を取り除いた後',C.ink,22,'center');
   d.text(300,49,z.state+'　 a = '+n(z.a)+' m/s²',C.green,20,'center');
   d.ground(22,158,556);d.box(x-35,100,70,58,'m');
   arrow(d,x,113,z.applied*k,0,C.orange);arrow(d,x,150,z.friction*k,0,C.purple);
-  if(z.v>0)arrow(d,x,83,Math.min(65,z.v*5),0,C.blue);
+  if(z.v>0)arrow(d,x,83,z.v*removalVelocityScale(p),0,C.blue);
   d.line(110,160,110,174,C.muted,1.5,[4,3]);d.text(110,189,'初期位置',C.muted,17,'center');
   const pts=removalGraph(p),ymax=Math.max(1,...pts.map(q=>q[1]))*1.1;
   const graph=d.graph({xmin:0,xmax:5,ymin:0,ymax,left:70,right:570,top:246,bottom:445,xlabel:'経過時間 t [s]',ylabel:'速度 v [m/s]',xticks:5,yticks:4});
@@ -99,4 +100,10 @@ const up=sim(null,'斜面を上る物体の運動','滑らかな斜面で、上�
  ['斜面上向きを正とする。滑らかな斜面を仮定。','初速度9.8 m/s、傾斜角30°、外力なしで2秒後に一瞬静止し、変位9.8 mに達する。','観察時間は5秒を基本とし、折り返しが遅い場合は最長15秒まで延長する。斜面は十分長いと仮定し、端との衝突は扱わない。'],[L('速度',C.blue),L('引く力',C.orange),L('重力',C.purple),L('垂直抗力',C.green)],{...anim,maxFor:p=>duration(5,p)});
 up.simulationLabel='⑤ 斜面を上る物体';up.canvasHeight=440;
 up.actionButtons=[preset('exercise04','演習04',5),preset('exercise07','演習07',5,{v0:0,F:15.8}),{id:'uniform',label:()=> '等速に必要な力',pauseAnimation:true,run:p=>{p.F=uphill(p).parallel;p.t=0;}}];
+const removalForceScale=p=>adaptiveScale([p.F,horizontal(p).f],65);
+const removalVelocityScale=p=>adaptiveScale(removalGraph(p).map(q=>q[1]),65);
+compareSim.vectorScales=p=>[scaleRuler(34/Math.max(1,...compare({...p,t:3}).map(q=>q.v)),'m/s','速度')];
+removal.vectorScales=p=>[scaleRuler(removalForceScale(p)),scaleRuler(removalVelocityScale(p),'m/s','速度')];
+rough.vectorScales=p=>[scaleRuler(42/Math.max(1,friction(p).f)),scaleRuler(45/Math.max(1,p.v0,...friction({...p,t:3}).cases.map(c=>Math.abs(c.v))),'m/s','速度')];
+up.vectorScales=p=>[scaleRuler(42/Math.max(1,p.F,p.m*9.8)),scaleRuler(58/Math.max(1,p.v0,Math.abs(uphill({...p,t:uphill(p).end}).v)),'m/s','速度')];
 export {compareSim,removal,rough,up};

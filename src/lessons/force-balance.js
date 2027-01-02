@@ -1,3 +1,4 @@
+import {adaptiveScale,comparisonScale,referenceFor,scaleRuler} from '../vector-scale.js?v=0.21.19';
 import {fmt,clamp} from '../physics.js';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim} from './common.js';
@@ -15,7 +16,7 @@ export function twoForceBalance(p){
 const balance=sim(14,'力のつり合い','2力のつり合い、運動の違い、物体に働く力、力の合成とつり合いを確認しよう。',['ΣF = 0','同じ大きさ・反対向き・同一直線上'],
  [...forceControls().map(c=>c.id==='f2'?{...c,label:'2つ目の力 F₂'}:c),o('dir2','F₂の向き',[['left','左向き'],['right','右向き']]),s('h1','F₁の作用線の高さ（中心基準）',-.5,.5,.05,0,'m'),s('h2','F₂の作用線の高さ（中心基準）',-.5,.5,.05,0,'m')],
  (d,p)=>{
-  const z=twoForceBalance(p),x=300,y=175,k=10,y1=y-p.h1*144,y2=y-p.h2*144;
+  const z=twoForceBalance(p),x=300,y=175,k=balanceScale(p),y1=y-p.h1*144,y2=y-p.h2*144;
   d.text(x,29,z.state,z.net===0&&z.torque===0?C.green:C.orange,23,'center');
   d.text(x,66,'合力（右向き正） '+fmt(z.net)+' N',C.ink,21,'center');
   d.box(225,95,150,160,'');
@@ -53,13 +54,13 @@ export function balanceTrack(p){
 const motion=sim(14,'つり合いと物体の運動','初速度や力を変え、合力が0のときの運動を比べよう。',['F = F₁ − F₂','ma = F','v = v₀ + at'],
  [...forceControls(),s('m','質量 m',1,10,.5,2,'kg'),s('v0','初速度 v₀（右向き正）',-5,5,.5,2,'m/s'),s('t','経過時間',0,DURATION,.01,0,'s')],
  (d,p)=>{
-  const z=balancedMotion(p),{lo,hi}=balanceTrack(p),X=v=>100+(v-lo)/(hi-lo)*400,x=X(z.x),y=172,k=3.8;
+  const z=balancedMotion(p),{lo,hi}=balanceTrack(p),X=v=>100+(v-lo)/(hi-lo)*400,x=X(z.x),y=172,k=motionForceScale(p);
   d.text(300,25,z.state,C.green,24,'center');
   d.text(300,60,'合力 '+fmt(z.net)+' N　加速度 '+fmt(z.a)+' m/s²',C.ink,21,'center');
   d.line(35,219,565,219,C.slate,2);d.text(300,252,'滑らかな水平面',C.muted,17,'center');
   d.box(x-43,133,86,86,'');d.text(x,151,'m',C.ink,18,'center');
   d.arrow(x,y,x+p.f1*k,y,C.blue,4);d.arrow(x,y,x-p.f2*k,y,C.orange,4);d.circle(x,y,3,C.ink);
-  if(z.velocity!==0)d.arrow(x,106,x+Math.sign(z.velocity)*Math.min(74,16+Math.abs(z.velocity)*4),106,C.green,4);
+  if(z.velocity!==0)d.arrow(x,106,x+z.velocity*motionVelocityScale(p),106,C.green,4);
   d.text(x,86,'v',C.green,18,'center');
   const yy=292;
   d.line(100,yy,500,yy,C.slate,1.5);
@@ -69,7 +70,7 @@ const motion=sim(14,'つり合いと物体の運動','初速度や力を変え�
   d.text(300,378,'v = '+fmt(z.velocity)+' m/s　　x = '+fmt(z.x)+' m',C.ink,21,'center');
  },
  p=>{const z=balancedMotion(p);return[m('合力（右向き正）',z.net,'N'),m('加速度（右向き正）',z.a,'m/s²'),m('速度（右向き正）',z.velocity,'m/s'),m('変位（右向き正）',z.x,'m'),m('状態',z.state)]},
- ['力がつり合う場合、静止していた物体は静止を続け、すでに動いていた物体は等速度直線運動をする。','左右の力が異なれば加速度が生じる。初速度と合力の向きが反対なら、減速して止まり、やがて逆向きに進むことがある。','右を正とする。水平面は滑らかで、鉛直方向の重力と垂直抗力はつり合う。5秒間の変位を固定された位置目盛りで示す。'],[...forceLegend,L('速度の向き',C.green)],{key:'t',rate:1,nearCanvas:true,restartAtEnd:true,restartOnParameterChange:true,rewindLabel:'0秒に戻す'});
+ ['力がつり合う場合、静止していた物体は静止を続け、すでに動いていた物体は等速度直線運動をする。','左右の力が異なれば加速度が生じる。初速度と合力の向きが反対なら、減速して止まり、やがて逆向きに進むことがある。','右を正とする。水平面は滑らかで、鉛直方向の重力と垂直抗力はつり合う。5秒間の変位を固定された位置目盛りで示す。'],[...forceLegend,L('速度',C.green)],{key:'t',rate:1,nearCanvas:true,restartAtEnd:true,restartOnParameterChange:true,rewindLabel:'0秒に戻す'});
 motion.simulationLabel='② つり合いと運動';
 
 export function stackForces(p){
@@ -138,11 +139,11 @@ const four=sim(14,'力の合成とつり合い','右・上・左・下の4力を
  {...s('f3','F₃　左向き（180°）',0,20,.1,3,'N'),disabledWhen:autoDisabled},
  {...s('f4','F₄　下向き（270°）',0,20,.1,4,'N'),disabledWhen:autoDisabled}],
  (d,p)=>{
-  const q=fourForceBalance(p),x=300,y=201,k=7;
+  const q=fourForceBalance(p),x=300,y=201,k=fourScale(p);
   const ar=x+k*q.f1,bu=y-k*q.f2,cl=x-k*q.f3,dd=y+k*q.f4;
   d.text(x,25,q.balanced?'つり合っている':'つり合っていない',q.balanced?C.green:C.orange,24,'center');
   d.line(45,y,555,y,C.grid,1.5);d.line(x,42,x,364,C.grid,1.5);
-  // A single constant scale applies to all four forces, both pair sums and the total.
+  // A single common scale applies to all four forces, both pair sums and the total.
   d.line(ar,y,ar,bu,C.blue,1.3,[4,6]);d.line(x,bu,ar,bu,C.blue,1.3,[4,6]);
   d.line(cl,y,cl,dd,C.purple,1.3,[4,6]);d.line(x,dd,cl,dd,C.purple,1.3,[4,6]);
   function dashedArrow(u,v,c,sw){
@@ -163,15 +164,22 @@ const four=sim(14,'力の合成とつり合い','右・上・左・下の4力を
   d.circle(x,y,4,C.ink);
   d.text(558,y-17,'F₁',C.blue,22,'right');d.text(x+18,51,'F₂',C.orange,22);
   d.text(42,y-17,'F₃',C.purple,22);d.text(x+18,353,'F₄',C.purple,22);
-  d.arrow(35,402,35+10*k,402,C.muted,2.5);
-  d.text(117,402,'10 N（共通縮尺）',C.muted,19);
+  const ref=p.recommendedScale?referenceFor(k):10;d.arrow(35,402,35+ref*k,402,C.muted,2.5);
+  d.text(47+ref*k,402,ref+' N（共通縮尺）',C.muted,19);
   d.text(566,402,'合力 '+fmt(q.net,3)+' N',C.green,21,'right');
  },
  p=>{const q=fourForceBalance(p);return[m('F₁＋F₂の大きさ',q.r12,'N',3),m('F₃＋F₄の大きさ',q.r34,'N',3),
   m('水平成分（右向き正）',q.fx,'N',3),m('鉛直成分（上向き正）',q.fy,'N',3),m('全体の合力',q.net,'N',3),m('全体の合力の角度',q.angle===null?'向きなし':q.angle,q.angle===null?'':'°',2),m('状態',q.balanced?'つり合っている':'つり合っていない')]},
- ['4力は同じ作用点に働く。F₁は右、F₂は上、F₃は左、F₄は下を向き、角度は固定する。','まず右向きと上向きの力、次に左向きと下向きの力を合成する。2組の合力が等しい大きさで反対向きになれば、4力はつり合う。','水平方向の合力 Fₓ＝F₁−F₃ と鉛直方向の合力 Fᵧ＝F₂−F₄ が両方0になるように調整しよう。','自動モードではF₃＝F₁、F₄＝F₂となる。手動モードに戻すと、自動で求めた値をそのまま調整できる。','矢印は全て固定縮尺。図中の10 Nの矢印と比較しよう。全体の合力の角度は右向きを0°、反時計回りを正として0°以上360°未満で表す。合力が0 Nなら向きは定まらない。'],[L('F₁（右）',C.blue),L('F₂（上）',C.orange),L('F₃・F₄（左・下）',C.purple),L('F₁＋F₂（破線）',C.blue),L('F₃＋F₄（破線）',C.purple),L('全体の合力（破線）',C.green)]);
+ ['4力は同じ作用点に働く。F₁は右、F₂は上、F₃は左、F₄は下を向き、角度は固定する。','まず右向きと上向きの力、次に左向きと下向きの力を合成する。2組の合力が等しい大きさで反対向きになれば、4力はつり合う。','水平方向の合力 Fₓ＝F₁−F₃ と鉛直方向の合力 Fᵧ＝F₂−F₄ が両方0になるように調整しよう。','自動モードではF₃＝F₁、F₄＝F₂となる。手動モードに戻すと、自動で求めた値をそのまま調整できる。','矢印は共通縮尺。推奨スケールのオン／オフを切り替え、図中の基準矢印と比較しよう。全体の合力の角度は右向きを0°、反時計回りを正として0°以上360°未満で表す。合力が0 Nなら向きは定まらない。'],[L('F₁（右）',C.blue),L('F₂（上）',C.orange),L('F₃・F₄（左・下）',C.purple),L('F₁＋F₂（破線）',C.blue),L('F₃＋F₄（破線）',C.purple),L('全体の合力（破線）',C.green)]);
 four.simulationLabel='④ 力の合成とつり合い';
 four.canvasHeight=430;
 four.normalize=p=>{if(p.mode==='auto'){p.f3=p.f1;p.f4=p.f2;}};
+const balanceScale=p=>adaptiveScale([p.f1,p.f2],185);
+const motionForceScale=p=>adaptiveScale([p.f1,p.f2],76);
+const motionVelocityScale=p=>adaptiveScale([p.v0,balancedMotion(p,DURATION).velocity],74);
+const fourScale=p=>{const q=fourForceBalance(p);return comparisonScale(p,[q.f1,q.f2,q.f3,q.f4],140,7)};
+balance.vectorScales=p=>[scaleRuler(balanceScale(p))];
+motion.vectorScales=p=>[scaleRuler(motionForceScale(p)),scaleRuler(motionVelocityScale(p),'m/s','速度')];
+four.scalePolicy='toggle';
 balance.variants=[motion,stacked,four];
 export default balance;

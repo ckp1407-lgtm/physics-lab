@@ -1,3 +1,4 @@
+import {adaptiveScale,comparisonScale,scaleRuler} from '../vector-scale.js?v=0.21.19';
 import {C,L} from '../draw.js';
 import {fmt} from '../physics.js';
 import {slider as s,select as o,metric as m,sim} from './common.js';
@@ -16,7 +17,7 @@ const frictionControls=[
 function draw(d,p,mode){
  const z=state(mode,p),ex=extent(mode,p),bw=94,lo=ex.min,hi=ex.max,span=Math.max(1,hi-lo),sc=282/span;
  const origin=300-(hi+lo)*sc/2,xa=origin+z.xA*sc-bw/2,xb=origin+z.xB*sc+bw/2;
- const forceScale=44/Math.max(1,Math.abs(z.FA),Math.abs(z.FB),z.f,Math.abs(z.rA),Math.abs(z.rB));
+ const forceScale=bodyScale(mode,p);
  const rough=mode===3,top=208,base=273;
  d.text(300,25,z.state,C.ink,22,'center');
  d.text(300,57,'t = '+n(z.t)+' s　　接触力 f = '+N(z.f),C.ink,21,'center');
@@ -44,10 +45,14 @@ function readout(mode,p){
  ...(mode===3?[m('A の動摩擦力',-z.rA,'N',3),m('B の動摩擦力',-z.rB,'N',3),m('観察終了時間',z.end,'s',4)]:[])];
 }
 const commonStudy=['右向きを正とする。接触力は作用・反作用の一対で、Aには左向き、Bには右向きに作用する。','接触を保つ場合は共通の加速度を持つ。接触力は押す力だけで、負になる条件では実際の接触力は0。','力の矢印は同一条件内で共通縮尺、位置の縮尺は観察中固定。物体の大きさは模式的。'];
+function bodyScale(mode,p){
+ const z=forces(mode,p),values=[z.FA,z.FB,z.f,z.rA,z.rB];
+ return mode===2?comparisonScale(p,values,44,44/60):adaptiveScale(values,44);
+}
 function make(k,label,title,subtitle,formula,controls,study){
  const t={...s('t','経過時間',0,3,.01,0,'s'),maxFor:p=>forces(k,p).end};
  const q=sim(null,title,subtitle,formula,[...controls,t],(d,p)=>draw(d,p,k),p=>readout(k,p),[...study,...commonStudy],[L('外力',C.blue),L('接触力',C.orange),...(k===3?[L('動摩擦力',C.purple)]:[])],{...time,maxFor:p=>forces(k,p).end});
- q.simulationLabel=label;q.canvasHeight=365;
+ q.simulationLabel=label;q.canvasHeight=365;q.vectorScales=p=>[scaleRuler(bodyScale(k,p))];if(k===2)q.scalePolicy='toggle';
  q.comparison={caption:'物体ごとの運動方程式（右向き正）',firstColumn:'物理量',columns:['物体 A','物体 B'],rows:p=>rows(k,p)};
  return q;
 }

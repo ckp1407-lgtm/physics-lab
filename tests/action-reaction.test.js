@@ -17,7 +17,7 @@ const opposite=(a,b)=>{
 };
 const length=a=>Math.hypot(a.u-a.x,a.v-a.y);
 
-test('第15講①：押す、引く、壁、0 Nと固定縮尺',()=>{
+test('第15講①：押す、引く、壁、0 Nと推奨縮尺',()=>{
  for(const mode of ['push','pull','wall']){
   for(const F of [0,1,6.25,30]){
    const [a,b]=horizontalPair({mode,F});
@@ -25,7 +25,7 @@ test('第15講①：押す、引く、壁、0 Nと固定縮尺',()=>{
    assert.notEqual(a.to,b.to);assert.equal(a.to,b.from);
    const q=arrows(lesson,{mode,F});
    if(!F){assert.equal(q.length,0);continue}
-   opposite(q[0],q[1]);near(length(q[0]),5*F);
+   opposite(q[0],q[1]);near(length(q[0]),lesson.vectorScales({...defaults(lesson),mode,F})[0].scale*F);
    if(mode==='pull')assert.ok(q[0].u>q[0].x);
    else assert.ok(q[0].u<q[0].x);
   }
@@ -63,7 +63,7 @@ test('第15講②：4つの力の組み合わせ6通りと選択表示',()=>{
 });
 test('第15講③：地球と物体の引力、同一作用線と縮尺',()=>{
  const l=lesson.variants[1];
- for(const W of [1,5,30]){assert.deepEqual(gravityPair(W).map(f=>f.v),[-W,W]);const q=arrows(l,{W});opposite(...q);near(length(q[0]),3.7*W)}
+ for(const W of [1,5,30]){assert.deepEqual(gravityPair(W).map(f=>f.v),[-W,W]);const q=arrows(l,{W});opposite(...q);near(length(q[0]),l.vectorScales({W})[0].scale*W)}
 });
 test('第15講④：接触力の依存関係、着目対象、矢印の共通縮尺',()=>{
  const l=lesson.variants[2],p={...defaults(l),WA:12,WB:4,view:'all'};
@@ -113,7 +113,7 @@ test('第15講⑤：糸と3物体の作用・反作用、合力の符号、縮�
   for(const i of [0,2])assert.equal(f[i].to,f[i+1].from);
   const q={...p,scene:mode,Lrope:8,Rrope:3,Ltriple:8,Rtriple:3};
   assert.equal(multiState(q).net,mode==='rope'?-5:5);
-  const a=arrows(l,q);opposite(a[0],a[1]);opposite(a[2],a[3]);near(length(a[0]),8*2.7);near(length(a[2]),3*2.7);near(length(a[4]),5*2.7);
+  const a=arrows(l,q);opposite(a[0],a[1]);opposite(a[2],a[3]);const k=l.vectorScales(q)[0].scale;near(length(a[0]),8*k);near(length(a[2]),3*k);near(length(a[4]),5*k);
   const eq={...q,Lrope:3,Ltriple:3};assert.equal(multiState(eq).net,0);
   assert.equal(arrows(l,eq).length,4);
  }

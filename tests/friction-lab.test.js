@@ -20,15 +20,15 @@ test('第17講① 静止摩擦力の大きさ・限界・つり合い・固定�
   const z=staticFrictionState({...p,F});near(z.N,19.6);near(z.limit,9.8);near(z.f,-F);near(z.net,0);assert.equal(z.fails,false);
   const {arrows}=drawing(lesson,{...p,F});
   const w=arrows.find(a=>a.color===C.purple),N=arrows.find(a=>a.color===C.green);
-  near(w.length,3.4*19.6);near(N.length,w.length);
+  near(w.length,(108/70)*19.6);near(N.length,w.length);
   if(F===0){assert.equal(arrows.length,2);continue}
   const a=arrows.find(a=>a.color===C.blue),f=arrows.find(a=>a.color===C.orange);
-  near(a.x,f.x);near(a.y,f.y);near(a.length,3.4*F);near(f.length,a.length);
+  near(a.x,f.x);near(a.y,f.y);near(a.length,(108/70)*F);near(f.length,a.length);
  }
  const z=staticFrictionState({...p,F:10});assert.equal(z.fails,true);assert.equal(z.f,null);
  const {arrows,lines}=drawing(lesson,{...p,F:10});
  assert.equal(arrows.filter(a=>a.color===C.orange).length,0);
- near(lines.find(a=>a.color===C.orange&&a.dash.length).length,3.4*9.8);
+ near(lines.find(a=>a.color===C.orange&&a.dash.length).length,(108/70)*9.8);
  near(staticFrictionState({...p,muS:0,F:0}).f,0);
  assert.equal(staticFrictionState({...p,muS:0,F:.1}).fails,true);
 });
@@ -37,13 +37,13 @@ test('第17講② 動摩擦力は速度の反対向き、速さ・外力と独�
  for(const F of [0,10,30])for(const speed of [.1,2,5]){
   const q=kineticFrictionState({...p,F,speed});near(q.f,-5.88);near(q.net,F-5.88);
   const a=drawing(l,{...p,F,speed}).arrows;
-  near(a.find(a=>a.color===C.orange).length,3.4*5.88);
-  near(a.find(a=>a.color===C.purple).length,3.4*19.6);
+  near(a.find(a=>a.color===C.orange).length,(108/70)*5.88);
+  near(a.find(a=>a.color===C.purple).length,(108/70)*19.6);
  }
  const q=kineticFrictionState({...p,dir:'-1'});near(q.f,5.88);near(q.net,15.88);
  const {arrows,lines}=drawing(l,{...p,dir:'-1'});
  const F=arrows.find(a=>a.color===C.blue),f=lines.find(a=>a.color===C.orange&&a.dash.length);
- near(F.x,f.x);near(F.y,f.y);near(f.length,3.4*5.88);assert.ok(f.u>f.x);
+ near(F.x,f.x);near(F.y,f.y);near(f.length,(108/70)*5.88);assert.ok(f.u>f.x);
  assert.equal(drawing(l,{...p,muK:0}).arrows.some(a=>a.color===C.orange),false);
 });
 test('第17講③ 摩擦力のグラフ・係数制約・既に滑走状態',()=>{

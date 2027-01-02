@@ -1,4 +1,4 @@
-import {workModes} from './work-lab.js?v=0.21.14';
+import {workModes} from './work-lab.js?v=0.21.19';
 import {G,rad,clamp,energyK,energyU,springU,fmt} from '../physics.js';
 import {C,L} from '../draw.js';
 import {pulleySimulations} from './pulleys.js?v=0.9.0';

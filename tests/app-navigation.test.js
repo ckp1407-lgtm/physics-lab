@@ -793,6 +793,30 @@ test('ホームの実イベント：検索・分野絞り込み・講への遷�
  find('action-reveal-forces').emit('click');
  cls(view,'problem-presets-grid')[0].children[0].emit('click');
  assert.equal(find('action-reveal-forces').textContent,'力を表示する');
+ // Scale controls exercise the actual app handlers, including reset and presets.
+ for(const i of [0,2,3]){
+  location.hash='#13';events.hashchange();cls(view,'simulation-choice')[i].emit('click');
+  const field=find('out-gridN');assert.ok(field);assert.equal(find('control-gridN').hidden,true);
+  field.value='0.12345';field.emit('input');field.emit('change');nearNumber(field.value,.12345);
+  const force=find('out-'+(i===2?'f1':'F'));force.value='20';force.emit('input');force.emit('change');
+  nearNumber(field.value,.12345); // manual scale stays unchanged when parameters change
+  field.value='0.000001';field.emit('input');field.emit('change');assert.equal(find('grid-warning').hidden,false);
+  find('action-recommend-grid').emit('click');assert.equal(find('grid-warning').hidden,true);assert.ok(Number(field.value)>.000001);
+  field.value='0.000001';field.emit('input');field.emit('change');
+  cls(view,'problem-presets-grid')[0].children[0].emit('click');
+  assert.ok(Number(field.value)>.000001);assert.equal(find('grid-warning').hidden,true);
+  cls(view,'reset')[0].emit('click');nearNumber(field.value,i===3?1:2);
+ }
+ for(const [id,indices] of [[14,[3]],[16,[0,1,2]],[17,[0,1]],[18,[2,4]],[19,[3,4]],[20,[1]]]){
+  location.hash='#'+id;events.hashchange();
+  for(const i of indices){
+   cls(view,'simulation-choice')[i].emit('click');const box=find('recommended-scale');assert.ok(box);assert.equal(box.checked,false);
+   box.checked=true;box.emit('change');assert.equal(box.checked,true);
+   cls(view,'problem-presets-grid')[0].children[0].emit('click');assert.equal(box.checked,true);
+   box.checked=false;box.emit('change');assert.equal(box.checked,false);
+   box.checked=true;box.emit('change');cls(view,'reset')[0].emit('click');assert.equal(box.checked,false);
+  }
+ }
  // All 27 lectures and all variant modes have one editable number field per range.
  for(let id=13;id<=39;id++){
   location.hash='#'+id;events.hashchange();

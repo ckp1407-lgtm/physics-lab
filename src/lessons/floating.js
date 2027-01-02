@@ -1,3 +1,4 @@
+import {adaptiveScale,scaleRuler} from '../vector-scale.js?v=0.21.19';
 import {G,fmt} from '../physics.js';
 import {floatMotion,floatPlaybackRate} from '../float-motion.js';
 import {C,L} from '../draw.js';
@@ -14,7 +15,7 @@ function drawFloating(d,p){
  const scale=Math.min(190,190/(maxAbove+maxBelow+.08));
  const surf=85+maxAbove*scale,center=268,width=68+Math.sqrt(p.area)*180,x=center-width/2;
  const top=surf+now.depth*scale,bot=top+p.w*scale,cy=(top+bot)/2;
- const k=59/Math.max(1,z.weight,p.rho*G*p.area*p.w);
+ const k=floatScale(p);
  d.text(28,21,'経過時間 '+fmt(p.t,2)+' s',C.ink,21);
  d.text(572,21,'再生速度 ×'+fmt(floatPlaybackRate(p),1),C.muted,17,'right');
  d.rect(23,surf,554,325-surf,C.water,null);
@@ -52,7 +53,9 @@ function drawFloating(d,p){
  d.text(300,379,'水面上 '+fmt(now.exposed,3)+' m　／　水中 '+fmt(now.submerged,3)+' m',C.ink,20,'center');
 }
 
+const floatScale=p=>adaptiveScale([p.rhoObject*G*p.area*p.w,p.rho*G*p.area*p.w],59);
 export default {
+ vectorScales:p=>[scaleRuler(floatScale(p))],
  simulationLabel:'② 浮く・沈む',
  title:'物体を浮かべる',
  subtitle:'再生して、水中から浮き上がる様子と力の変化を確かめよう。',

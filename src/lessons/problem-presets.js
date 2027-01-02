@@ -114,10 +114,10 @@ export function withProblemPresets(lessons){
    const defaults=Object.fromEntries(mode.controls.map(c=>[c.id,c.value]));
    const additions=(definitions[i]||[]).map(([label,overrides],j)=>({
     id:`problem-${lesson.id}-${i+1}-${j+1}`,label:()=>label,problemPreset:true,pauseAnimation:true,
-    run:p=>Object.assign(p,defaults,overrides,...(mode.animation?[{[mode.animation.key]:0}]:[]))
+    run:p=>{Object.assign(p,defaults,overrides,...(mode.animation?[{[mode.animation.key]:0}]:[]));mode.recommendGrid?.(p);}
    }));
    // Leave non-problem actions (e.g. show answers, manual shortcuts) separate.
-   const existing=(mode.actionButtons||[]).map(a=>isProblem(a)?{...a,problemPreset:true}:a);
+   const existing=(mode.actionButtons||[]).map(a=>isProblem(a)?{...a,problemPreset:true,run:p=>{a.run(p);mode.recommendGrid?.(p);}}:a);
    return {...mode,actionButtons:[...existing,...additions]};
   });
   return {...modes[0],variants:modes.slice(1)};

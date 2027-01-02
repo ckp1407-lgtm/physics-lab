@@ -1,15 +1,16 @@
-import {withProblemPresets} from './problem-presets.js?v=0.21.15';
-import {compareSim,removal,rough,up} from './incline-lab.js?v=0.21.13';
-import {push,friction,both,separate} from './two-body-lab.js?v=0.21.12';
-import {inertia,acceleration,falling,planar,vertical} from './newton-motion.js?v=0.21.11';
-import frictionLab from './friction-lab.js?v=0.21.15';
-import gravitySpringLesson from './gravity-spring.js?v=0.21.18';
-import actionReactionLesson from './action-reaction.js?v=0.21.17';
-import forceRepresentationLesson from './force-representation.js?v=0.21.15';
-import forceBalanceLesson from './force-balance.js?v=0.21.16';
-import {pressureDensity,waterColumn,loadedFloat} from './pressure-lab.js?v=0.21.10';
-import floatingSimulation from './floating.js?v=0.4.0';
-import {G,rad,clamp,buoyancy,fmt} from '../physics.js';
+import {adaptiveScale,comparisonScale,scaleRuler} from '../vector-scale.js?v=0.21.19';
+import {withProblemPresets} from './problem-presets.js?v=0.21.19';
+import {compareSim,removal,rough,up} from './incline-lab.js?v=0.21.19';
+import {push,friction,both,separate} from './two-body-lab.js?v=0.21.19';
+import {inertia,acceleration,falling,planar,vertical} from './newton-motion.js?v=0.21.19';
+import frictionLab from './friction-lab.js?v=0.21.19';
+import gravitySpringLesson from './gravity-spring.js?v=0.21.19';
+import actionReactionLesson from './action-reaction.js?v=0.21.19';
+import forceRepresentationLesson from './force-representation.js?v=0.21.19';
+import forceBalanceLesson from './force-balance.js?v=0.21.19';
+import {pressureDensity,waterColumn,loadedFloat} from './pressure-lab.js?v=0.21.19';
+import floatingSimulation from './floating.js?v=0.21.19';
+import {G,rad,buoyancy,fmt} from '../physics.js';
 import {horizontalAt,coupledAt,inclineAt,motionBounds,MOTION_DURATION} from '../surface-motion.js?v=0.8.0';
 import {C,L} from '../draw.js';
 import {slider as s,select as o,metric as m,sim,group} from './common.js';
@@ -55,27 +56,27 @@ gravitySpringLesson,
 frictionLab,
 sim(18,'圧力・水圧・浮力','水深と水圧の関係、上下面の力の差、物体が浮く条件を確かめよう。',['P = F/S','P = ρgh','Fᵦ = ρVg'],
  [s('h','上面の深さ h₁',-.5,3,.1,.5,'m'),s('w','物体の高さ',.2,1.5,.1,.6,'m'),s('area','上下面の面積 S',.01,.2,.01,.1,'m²'),s('rho','液体の密度 ρ',800,1300,50,1000,'kg/m³')],
- (d,p)=>{let z=buoyancy(p.rho,G,p.h,p.w,p.area),scale=60,surf=64,top=surf+p.h*scale,bot=top+p.w*scale,w=60+Math.sqrt(p.area)*240,x=300-w/2;d.rect(38,surf,524,310,C.water,null);d.line(38,surf,562,surf,C.blue,2);d.text(45,surf-13,'液面 h = 0',C.blue,16);d.box(x,top,w,p.w*scale,'','#e9d8ba');let k=75/Math.max(1,z.F1,z.F2);if(z.F1)d.arrow(280,top,280,top+z.F1*k,C.orange,3);if(z.F2)d.arrow(320,bot,320,bot-z.F2*k,C.green,3);
+ (d,p)=>{let z=buoyancy(p.rho,G,p.h,p.w,p.area),scale=60,surf=64,top=surf+p.h*scale,bot=top+p.w*scale,w=60+Math.sqrt(p.area)*240,x=300-w/2;d.rect(38,surf,524,310,C.water,null);d.line(38,surf,562,surf,C.blue,2);d.text(45,surf-13,'液面 h = 0',C.blue,16);d.box(x,top,w,p.w*scale,'','#e9d8ba');let k=buoyancyScale(p);if(z.F1)d.arrow(280,top,280,top+z.F1*k,C.orange,3);if(z.F2)d.arrow(320,bot,320,bot-z.F2*k,C.green,3);
  d.text(50,top+7,'h₁ = '+fmt(p.h)+' m',C.ink,17);d.text(50,bot+14,'h₂ = '+fmt(p.h+p.w)+' m',C.ink,17);d.line(142,top,x,top,C.muted,1,[4,4]);d.line(142,bot,x,bot,C.muted,1,[4,4]);
  d.text(553,top-11,'上面 '+fmt(z.F1,1)+' N',C.orange,16,'right');d.text(553,bot+14,'下面 '+fmt(z.F2,1)+' N',C.green,16,'right');},
  p=>{const z=buoyancy(p.rho,G,p.h,p.w,p.area);return[m('上面の水圧',z.P1,'Pa'),m('下面の水圧',z.P2,'Pa'),m('上向きの浮力',z.B,'N'),m('水中の体積',z.V,'m³',3)]},
  ['物体全体を水中に入れたまま深さを変えると、両面の水圧は大きくなる。','一方で水中の体積が一定なら、上向きと下向きの力の差（浮力）は一定。大気圧を差し引いた値を表示している。'],[L('上面の水による力',C.orange),L('下面の水による力',C.green)]),
 sim(19,'運動方程式①','面や摩擦係数、加える力を変えて、再生しながら物体の運動を観察しよう。',['ma = F₁ − F₂ + fₓ','f₀ = μN','f′ = μ′N'],
  [mass(),s('F','右向きの力 F₁',0,30,.1,12,'N'),s('R','左向きの力 F₂',0,30,1,4,'N'),...surfaceControls(),motionControl(true),initialSpeed(),elapsed()],
- (d,p)=>{const sample=t=>horizontalAt(p.m,p.F-p.R,p,t),z=sample(p.t??0),track=trackView(sample,135,465),x=track.X(z.x),k=Math.min(5,100/Math.max(1,p.F,p.R,Math.abs(z.resistance)));
+ (d,p)=>{const sample=t=>horizontalAt(p.m,p.F-p.R,p,t),z=sample(p.t??0),track=trackView(sample,135,465),x=track.X(z.x),k=horizontalScale(p);
  floor(d,z.rough,35,260,530);d.box(x-45,185,90,75,'');d.text(x,199,'m',C.ink,19,'center');
  d.arrow(x,222.5,x+p.F*k,222.5,C.blue,4);d.arrow(x,222.5,x-p.R*k,222.5,C.orange,4);d.circle(x,222.5,3,C.ink);
  if(Math.abs(z.resistance)>1e-9){d.arrow(x,260,x+z.resistance*k,260,C.purple,4);d.circle(x,260,3,C.purple);}
  d.text(300,26,z.state,z.direction===0?C.ink:C.green,22,'center');
  d.text(300,61,'a = '+fmt(clean(z.a))+' m/s²　　v = '+fmt(clean(z.velocity))+' m/s',C.green,20,'center');
- if(Math.abs(z.a)>1e-9)d.arrow(x,116,x+clamp(z.a*15,-100,100),116,C.green,4);
+ if(Math.abs(z.a)>1e-9)d.arrow(x,116,x+z.a*horizontalAccelerationScale(p),116,C.green,4);
  d.text(300,151,z.rough?z.type+' '+fmt(Math.abs(z.resistance))+' N':'滑らかな面（摩擦なし）',z.rough?C.purple:C.muted,19,'center');
  drawTrack(d,track,z,260);},
  p=>{const z=horizontalAt(p.m,p.F-p.R,p);return[m('加速度（右向き正）',clean(z.a),'m/s²'),m('合力（右向き正）',clean(z.net),'N'),m('速度（右向き正）',clean(z.velocity),'m/s'),m('変位（右向き正）',clean(z.x),'m'),m('状態',z.state),m('摩擦の種類',z.type),m('摩擦力（右向き正）',clean(z.resistance),'N'),m('最大静止摩擦力',z.limit,'N'),m('垂直抗力',z.N,'N'),m('質量',p.m,'kg')]},
  ['滑らかな面では摩擦力は0。粗い面では垂直抗力 N＝mg と摩擦係数から摩擦力を求める。','静止から力を加える場合、外力の差の大きさが最大静止摩擦力 μN 以下なら静止し、それを超えると動き出す。','滑っている場合、動摩擦力 μ′N は速度と反対向きに働く。停止したら静止摩擦の条件を再判定する。fₓ は右向きを正とした摩擦力。','動摩擦係数は静止摩擦係数以下に設定する。粗い面の設定値は滑らかな面に切り替えても保持する。','3秒間の運動を観察する。位置の目盛りは設定した条件に合わせて決め、再生中は固定する。物体の描画サイズは模式的。'],[L('右向きの力',C.blue),L('左向きの力',C.orange),L('摩擦力',C.purple),L('加速度',C.green)],translationAnimation),
 sim(20,'運動方程式②：2物体','2物体を押す力・摩擦力・接触力を変え、共通の運動を観察しよう。',['Ma = F − f − f_A','ma = f − f_B','(M + m)a = F − f_A − f_B'],
  [s('m1','物体 A の質量 M',1,10,.5,3,'kg'),s('m2','物体 B の質量 m',1,10,.5,2,'kg'),s('F','外力 F',0,50,1,20,'N'),...surfaceControls(),motionControl(),initialSpeed(),elapsed()],
- (d,p)=>{const sample=t=>coupledAt(p.m1,p.m2,p.F,p,t),z=sample(p.t??0),track=trackView(sample,190,410),x=track.X(z.x),k=Math.min(4,95/Math.max(1,p.F+z.f,Math.abs(z.frictionA),Math.abs(z.frictionB))),y=223;
+ (d,p)=>{const sample=t=>coupledAt(p.m1,p.m2,p.F,p,t),z=sample(p.t??0),track=trackView(sample,190,410),x=track.X(z.x),k=coupledScale(p),y=223;
  floor(d,z.rough,30,273,540);d.box(x-120,173,120,100,'');d.box(x,173,120,100,'','#f8e6d3');d.text(x-60,195,'A',C.ink,19,'center');d.text(x+60,195,'B',C.ink,19,'center');
  d.arrow(x-120,y,x-120+p.F*k,y,C.blue,4);d.text(x-120,248,'F',C.blue,20,'center');
  d.arrow(x,y,x-z.f*k,y,C.orange,3);d.arrow(x,y,x+z.f*k,y,C.orange,3);d.circle(x-120,y,3,C.ink);d.circle(x,y,3,C.ink);
@@ -83,7 +84,7 @@ sim(20,'運動方程式②：2物体','2物体を押す力・摩擦力・接触�
  if(Math.abs(z.frictionB)>1e-9)d.arrow(x+60,273,x+60+z.frictionB*k,273,C.purple,4);
  d.text(300,26,z.state,z.direction===0?C.ink:C.green,22,'center');
  d.text(300,61,'共通 a = '+fmt(clean(z.a))+' m/s²　 v = '+fmt(clean(z.velocity))+' m/s',C.green,20,'center');
- if(Math.abs(z.a)>1e-9)for(const ax of [x-60,x+60])d.arrow(ax,116,ax+clamp(z.a*20,-100,100),116,C.green,4);
+ if(Math.abs(z.a)>1e-9)for(const ax of [x-60,x+60])d.arrow(ax,116,ax+z.a*coupledAccelerationScale(p),116,C.green,4);
  d.text(300,145,z.staticExample?'静止摩擦（A・B）：分配例':z.rough?z.type+'（A・B）':'滑らかな面（摩擦なし）',z.rough?C.purple:C.muted,19,'center');
  drawTrack(d,track,z,273);},
  p=>{const z=coupledAt(p.m1,p.m2,p.F,p);return[m('共通の加速度',clean(z.a),'m/s²'),m(z.staticExample?'接触力 f（静止時の例）':'接触力 f',z.f,'N'),m('共通の速度',clean(z.velocity),'m/s'),m('共通の変位',clean(z.x),'m'),m('状態',z.state),m('摩擦の種類',z.type),
@@ -96,7 +97,7 @@ sim(21,'運動方程式③：斜面・摩擦','傾斜角や摩擦を変えて、
   const sample=t=>incline(p,t),z=sample(p.t??0),th=rad(p.theta),ux=Math.cos(th),uy=Math.sin(th),nx=Math.sin(th),ny=-Math.cos(th);
   // A fixed scale for the entire three-second trajectory, including a stop or reversal.
   const cx=188,cy=204,half=Math.min(105,61/Math.max(.001,uy)),len=half+43,track=trackView(sample,-half,half);
-  const q=track.X(z.x),start=track.X(0),sx=cx+ux*q,sy=cy+uy*q,bx=sx+nx*28,by=sy+ny*28,k=64/Math.max(1,z.weight,Math.abs(p.F));
+  const q=track.X(z.x),start=track.X(0),sx=cx+ux*q,sy=cy+uy*q,bx=sx+nx*28,by=sy+ny*28,k=inclineForceScale(p);
   d.text(300,25,z.state+'　／　'+(z.rough?z.type:'摩擦なし'),z.direction===0?C.ink:C.green,22,'center');
   d.text(300,58,'a = '+fmt(clean(z.a))+' m/s²　　v = '+fmt(clean(z.velocity))+' m/s',C.green,20,'center');
   const ctx=d.ctx;ctx.save();ctx.translate(cx,cy);ctx.rotate(th);
@@ -157,4 +158,18 @@ twoBodyLesson.variants=[push,friction,both,separate];
 const inclineLesson=lessons.find(l=>l.id===21);
 inclineLesson.simulationLabel='① 斜面上の運動';
 inclineLesson.variants=[compareSim,removal,rough,up];
+const buoyancyScale=p=>{const q=buoyancy(p.rho,G,p.h,p.w,p.area);return comparisonScale(p,[q.F1,q.F2],75,75/(1300*G*4.5*.2))};
+// These models have at most two constant-force phases. The endpoints
+// cover both, including a stop or reversal, without using the current time.
+const horizontalPhases=p=>[0,MOTION_DURATION].map(t=>horizontalAt(p.m,p.F-p.R,p,t));
+const coupledPhases=p=>[0,MOTION_DURATION].map(t=>coupledAt(p.m1,p.m2,p.F,p,t));
+const horizontalScale=p=>adaptiveScale([p.F,p.R,...horizontalPhases(p).map(z=>z.resistance)],100);
+const horizontalAccelerationScale=p=>adaptiveScale(horizontalPhases(p).map(z=>z.a),100);
+const coupledScale=p=>adaptiveScale(coupledPhases(p).flatMap(z=>[p.F+z.f,z.frictionA,z.frictionB]),95);
+const coupledAccelerationScale=p=>adaptiveScale(coupledPhases(p).map(z=>z.a),100);
+const inclineForceScale=p=>adaptiveScale([p.m*G,p.F],64);
+pressureLesson.scalePolicy='toggle';pressureLesson.vectorScales=p=>[scaleRuler(buoyancyScale(p))];
+newtonLesson.vectorScales=p=>[scaleRuler(horizontalScale(p)),scaleRuler(horizontalAccelerationScale(p),'m/s²','加速度')];
+twoBodyLesson.vectorScales=p=>[scaleRuler(coupledScale(p)),scaleRuler(coupledAccelerationScale(p),'m/s²','加速度')];
+inclineLesson.vectorScales=p=>[scaleRuler(inclineForceScale(p),'N','斜面上の力'),scaleRuler(95/(p.m*G),'N','重力の分解')];
 export default withProblemPresets(lessons);

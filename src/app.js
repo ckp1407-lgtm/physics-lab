@@ -1,5 +1,5 @@
-import mechanics from './lessons/mechanics.js?v=0.21.18';
-import energy from './lessons/energy.js?v=0.21.14';
+import mechanics from './lessons/mechanics.js?v=0.21.19';
+import energy from './lessons/energy.js?v=0.21.19';
 import heat from './lessons/heat.js?v=0.19.0';
 import waves from './lessons/waves.js?v=0.20.2';
 import {Draw} from './draw.js?v=0.10.0';
@@ -10,7 +10,7 @@ import {installPullRefresh} from './pull-refresh.js?v=0.4.1';
 const lessons=[...mechanics,...energy,...heat,...waves];
 const $=id=>document.getElementById(id);
 let current,active,values,playing=false,frame=0,last=0,canvas=null,controlsEl=null,observer=null,motionCanvas=null,motionState=null;
-const initialValues=lesson=>Object.fromEntries(lesson.controls.map(c=>[c.id,c.value]));
+const initialValues=lesson=>({...Object.fromEntries(lesson.controls.map(c=>[c.id,c.value])),...(lesson.scalePolicy==='toggle'?{recommendedScale:false}:{})});
 function lessonId(){return lessonIdFromHash(location.hash,lessons);}
 let homeGroup='',homeQuery='';
 const groupColors={'力と運動':'mechanics','仕事とエネルギー':'energy','熱':'heat','波':'waves'};
@@ -139,7 +139,7 @@ function control(c){
   if(c.options)applyControl(c,field.value);
   else {applyControl(c,sliderValue(field.value,{...c,min:controlMin(c)},controlMax(c)));refresh()}
  });
- w.append(line,field);if(!c.options){
+ w.append(line,field);if(c.numericOnly){field.hidden=true;label.htmlFor='out-'+c.id;}if(!c.options&&!c.numericOnly){
   let limits=el('div','limit');const upper=el('span','',fmt(controlMax(c),3)+(c.unit?' '+c.unit:''));upper.id='limit-'+c.id;const lower=el('span','',fmt(controlMin(c),3));lower.id='min-'+c.id;limits.append(lower,upper);w.append(limits);
   if(c.presets){
    const group=el('div','parameter-presets');group.setAttribute('role','group');group.setAttribute('aria-label',c.label+'のクイック設定');
@@ -186,6 +186,16 @@ function refresh(){
  for(const action of active.actionButtons||[]){
   const button=$('action-'+action.id);
   if(button){button.textContent=action.label(values);if(action.hiddenWhen)button.hidden=Boolean(action.hiddenWhen(values));if(action.disabledWhen)button.disabled=Boolean(action.disabledWhen(values));if(action.pressed)button.setAttribute('aria-pressed',String(action.pressed(values)))}
+ }
+ const scaleToggle=$('recommended-scale');if(scaleToggle)scaleToggle.checked=!!values.recommendedScale;
+ const warning=$('grid-warning');if(warning)warning.hidden=!active.gridOverflow(values);
+ const rulers=$('vector-rulers');
+ if(rulers&&active.vectorScales){
+  const data=active.vectorScales(values),signature=JSON.stringify(data);
+  if(rulers.dataset.signature!==signature){rulers.replaceChildren();for(const r of data){
+   const row=el('div','vector-scale-item'),bar=el('span','vector-scale-bar');
+   bar.style.width=(r.length/6)+'%';row.append(bar,el('span','',r.label+'：'+String(r.value)+' '+r.unit));rulers.append(row);
+  }rulers.dataset.signature=signature;rulers.hidden=!data.length;}
  }
  const play=$('play');
  if(play&&active.animation){const timing=active.controls.find(c=>c.id===active.animation.key);play.disabled=controlMax(timing)<=controlMin(timing);}
@@ -324,19 +334,29 @@ function renderLab(host,mode,states){
   for(const param of active.controls.filter(x=>active.liveMotion.controls.includes(x.id)))c.append(control(param));
   live.append(c);viz.append(live);
  }
- canvas=el('canvas');if(active.canvasHeight){canvas.style.aspectRatio='600 / '+active.canvasHeight;canvas.style.minHeight='0';canvas.style.maxHeight='none';}canvas.setAttribute('role','img');viz.append(canvas);
+ canvas=el('canvas');if(active.canvasHeight||active.vectorScales||active.scalePolicy){canvas.style.aspectRatio='600 / '+(active.canvasHeight||400);canvas.style.minHeight='0';canvas.style.maxHeight='none';}canvas.setAttribute('role','img');viz.append(canvas);
  const legend=el('div','legend');for(const item of active.legend){let t=el('span'),dot=el('span','dot');dot.style.background=item.color;t.append(dot,document.createTextNode(item.name));legend.append(t)}if(active.legend.length)viz.append(legend);
+ if(active.vectorScales){const rulers=el('div','vector-rulers');rulers.id='vector-rulers';viz.append(rulers);}
+ if(active.scalePolicy==='toggle'){
+  const label=el('label','scale-option'),checkbox=el('input');checkbox.type='checkbox';checkbox.id='recommended-scale';
+  checkbox.addEventListener('change',()=>{stop();values.recommendedScale=checkbox.checked;refresh();});
+  label.append(checkbox,document.createTextNode('推奨スケール'));viz.append(label);
+  viz.append(el('p','scale-note','オフ：全条件共通の固定縮尺／オン：現在の条件に合わせて調整'));
+ }
+ let gridSection=null;
+ if(active.gridOverflow){gridSection=el('div','grid-scale-controls');gridSection.id='grid-scale-controls';gridSection.append(control(active.controls.find(c=>c.id==='gridN')));viz.append(gridSection);const warning=el('p','scale-note grid-warning','矢印が方眼の範囲を超えています。1マスの値を大きくするか、推奨スケールに設定してください。');warning.id='grid-warning';warning.hidden=true;viz.append(warning);}
  if(active.actionButtons?.length){
   const createActionButton=action=>{
    const b=el('button','',action.label(values));b.id='action-'+action.id;b.type='button';
    b.addEventListener('click',()=>{
     if(action.disabledWhen?.(values)||action.hiddenWhen?.(values))return;
-    if(action.problemPreset)document.activeElement?.blur?.();
+    if(action.problemPreset||action.id==='recommend-grid')document.activeElement?.blur?.();
     if(action.pauseAnimation)stop();action.run(values);refresh();
    });
    return b;
   };
-  const problems=active.actionButtons.filter(a=>a.problemPreset),other=active.actionButtons.filter(a=>!a.problemPreset);
+  const problems=active.actionButtons.filter(a=>a.problemPreset),other=active.actionButtons.filter(a=>!a.problemPreset&&a.id!=='recommend-grid');
+  const recommendation=active.actionButtons.find(a=>a.id==='recommend-grid');if(recommendation){const row=el('div','play-row');row.append(createActionButton(recommendation));gridSection?.append(row);}
   if(problems.length){
    const section=el('section','problem-presets'),heading=el('h3','problem-presets-title','問題の条件を設定');
    const row=el('div','problem-presets-grid');
@@ -353,7 +373,7 @@ function renderLab(host,mode,states){
   if(active.animation.nearCanvas){const timing=el('div','animation-timing');timing.append(row,control(active.controls.find(c=>c.id===active.animation.key)));viz.append(timing)}
   else controlsEl.append(row)
  }
- for(const c of active.controls)if(!(active.animation?.nearCanvas&&active.animation.key===c.id)&&!active.liveMotion?.controls.includes(c.id))controlsEl.append(control(c));
+ for(const c of active.controls)if(c.id!=='gridN'&&!(active.animation?.nearCanvas&&active.animation.key===c.id)&&!active.liveMotion?.controls.includes(c.id))controlsEl.append(control(c));
  if(!active.liveMotion||active.controls.some(c=>!active.liveMotion.controls.includes(c.id)))body.append(controlsEl);
  else body.classList.toggle('motion-only',true);
  card.append(body);

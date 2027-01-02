@@ -15,13 +15,13 @@ function drawing(l,p){
 test('第16講① 質量が不変、重力はgに比例、矢印の固定縮尺',()=>{
  const p=defaults(lesson),q=gravityComparison(p);
  assert.deepEqual(q.map(g=>g.g),[9.8,1.6,3.7]);
- for(const [i,W] of [58.8,9.6,22.2].entries()){near(q[i].W,W);near(drawing(lesson,p).a[i].length,1.65*W)}
+ for(const [i,W] of [58.8,9.6,22.2].entries()){near(q[i].W,W);near(drawing(lesson,p).a[i].length,(240/150)*W)}
  const a=drawing(lesson,{...p,mode:'custom',g:9.8}).a[0];near(a.length,drawing(lesson,p).a[0].length);
  const b=drawing(lesson,{...p,mode:'custom',g:4.9}).a[0];near(b.length,a.length/2);
  assert.equal(drawing(lesson,{...p,mode:'custom',g:0}).a.length,0);
 });
 test('第16講② フックの法則、伸びと縮み、自然長、一定の巻き数',()=>{
- const l=lesson.variants[0],p=defaults(l),q=hookeState(p);
+ const l=lesson.variants[0],p={...defaults(l),recommendedScale:true},q=hookeState(p);
  near(q.x,4);near(q.F,-2);assert.equal(q.direction,'左向き');
  for(const [L,F] of [[6,2],[10,0],[14,-2],[18,-4]]){
   const params={...p,L},q=hookeState(params),{a,paths}=drawing(l,params);
@@ -32,7 +32,7 @@ test('第16講② フックの法則、伸びと縮み、自然長、一定の�
  assert.ok(drawing(l,p).a[0].length>=8*4);
 });
 test('第16講③ 同じ伸び／同じ力の比較、共通縮尺と力の比率',()=>{
- const l=lesson.variants[1],p=defaults(l);
+ const l=lesson.variants[1],p={...defaults(l),recommendedScale:true};
  assert.deepEqual(springComparison(p),[{k:80,x:5,F:4},{k:120,x:5,F:6}]);
  const a=drawing(l,p).a,b=drawing(l,{...p,kA:160}).a;
  near(a[0].length,32);near(a[1].length,48);near(a[0].length/a[1].length,4/6);near(b[0].length/b[1].length,8/6);
@@ -57,7 +57,7 @@ test('第16講②・③ 横長の物体、ばねの描画縮尺、全範囲で�
   }
   assert.equal(a.length,forces.filter(f=>f!==0).length);
  }
- const d=defaults(deformation),c=defaults(comparison);
+ const d={...defaults(deformation),recommendedScale:true},c={...defaults(comparison),recommendedScale:true};
  for(const L0 of [5,10,15,30])for(let L=1;L<=60;L++)for(const k of [20,40,50,120,300]){
   const p={...d,L0,L,k};check(deformation,p,[0,hookeState(p).F],[38+7*L0,38+7*L],359);
  }
@@ -66,17 +66,17 @@ test('第16講②・③ 横長の物体、ばねの描画縮尺、全範囲で�
   check(comparison,p,q.map(v=>-v.F),q.map(v=>38+7*(10+v.x)),301);
  }
 });
-test('第16講④ つり合い・おもり追加・自然長と独立した固定縮尺',()=>{
+test('第16講④ つり合い・おもり追加・自然長と独立した共通縮尺',()=>{
  const l=lesson.variants[2],p=defaults(l),q=hangingEquilibrium(p);
  near(q.W,14.7);near(q.x,15);near(q.L,35);near(q.net,0);
  const a=drawing(l,p).a;
- near(a[0].x,a[1].x);near(a[0].y,a[1].y);near(a[0].v-a[0].y,a[1].y-a[1].v);near(a[0].length,44.1);
+ near(a[0].x,a[1].x);near(a[0].y,a[1].y);near(a[0].v-a[0].y,a[1].y-a[1].v);near(a[0].length,80);
  const b=drawing(l,{...p,k:196}).a;near(b[0].length,a[0].length);near(b[1].length,a[1].length);
  const r=hangingEquilibrium({...p,extra:1.5});near(r.W,29.4);near(r.delta,15);near(r.before,15);near(r.x,30);near(r.L,50);
  assert.equal(drawing(l,{...p,g:0}).a.length,0);
  const max={...p,m:3,extra:2,k:40,L0:30,g:10},z=hangingEquilibrium(max),height=l.canvasHeightFor(max);
  near(z.x,125);assert.ok(height>l.canvasHeightFor(p));
- for(const f of drawing(l,max).a){assert.ok(f.y>=0&&f.v>=0&&f.y<=height&&f.v<=height);near(f.length,150)}
+ for(const f of drawing(l,max).a){assert.ok(f.y>=0&&f.v>=0&&f.y<=height&&f.v<=height);near(f.length,80)}
 });
 
 test('第16講④ 図中の伸びは質量・追加質量・ばね定数・重力加速度に連動し、寸法線中央に表示',()=>{
